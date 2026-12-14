@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiRequest, getToken } from "../../../../lib/api";
+import { uploadClinicImage } from "../../../../lib/imageUpload";
+import ImageUploadField from "../../../../components/ImageUploadField";
 
 const toIso = (value) => value ? new Date(value).toISOString() : null;
 const localDateValue = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -13,9 +15,11 @@ export default function NewVisitPage() {
   const router = useRouter();
   const [animals, setAnimals] = useState([]);
   const [cases, setCases] = useState([]);
+  const [imageFiles, setImageFiles] = useState([]);
   const [form, setForm] = useState({ animalId: "", caseMode: "existing", caseId: "", caseTitle: "", isChronic: false, visitedAt: "", locationType: "clinic", locationAddress: "", complaint: "", temperatureC: "", weightKg: "", diagnosis: "", treatment: "", testResults: "", doctorNotes: "", followUpAt: "", followUpNote: "", feeAmount: "", paidAmount: "", medicationName: "", medicationDose: "", medicationRoute: "", medicationFrequency: "", medicationDurationDays: "", medicationLastDoseDate: "", milkWithdrawalDays: "", meatWithdrawalDays: "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   useEffect(() => {
     const token = getToken();
@@ -77,11 +81,6 @@ export default function NewVisitPage() {
     setError("");
     try {
       const token = getToken();
-      let caseId = form.caseId;
-      if (form.caseMode === "new") {
-        const caseResult = await apiRequest("/cases", token, { method: "POST", body: JSON.stringify({ animalId: form.animalId, title: form.caseTitle, isChronic: form.isChronic }) });
-        caseId = caseResult.case._id;
-      }
       const medication = form.medicationName.trim() ? [{
         name: form.medicationName,
         dose: form.medicationDose,
@@ -93,6 +92,16 @@ export default function NewVisitPage() {
         meatWithdrawalDays: form.meatWithdrawalDays,
       }] : [];
       const payments = Number(form.paidAmount) > 0 ? [{ amount: Number(form.paidAmount) }] : [];
+      setUploadingImages(imageFiles.length > 0);
+      const images = [];
+      for (const file of imageFiles) {
+        images.push(await uploadClinicImage(file, token, "visits"));
+      }
+      let caseId = form.caseId;
+      if (form.caseMode === "new") {
+        const caseResult = await apiRequest("/cases", token, { method: "POST", body: JSON.stringify({ animalId: form.animalId, title: form.caseTitle, isChronic: form.isChronic }) });
+        caseId = caseResult.case._id;
+      }
       await apiRequest("/visits", token, {
         method: "POST",
         body: JSON.stringify({
@@ -113,6 +122,7 @@ export default function NewVisitPage() {
           feeAmount: Number(form.feeAmount || 0),
           payments,
           medications: medication,
+          images,
         }),
       });
       router.push(`/app/animals/${form.animalId}`);
@@ -120,6 +130,7 @@ export default function NewVisitPage() {
       setError(requestError.message);
     } finally {
       setSaving(false);
+      setUploadingImages(false);
     }
   }
 
@@ -144,7 +155,7 @@ export default function NewVisitPage() {
         <label className="field span-two">রোগ নির্ণয়<textarea name="diagnosis" value={form.diagnosis} onChange={update} rows="2" /></label>
         <label className="field span-two">চিকিৎসা<textarea name="treatment" value={form.treatment} onChange={update} rows="2" /></label>
         <label className="field span-two">পরীক্ষার ফলাফল<textarea name="testResults" value={form.testResults} onChange={update} rows="2" /></label>
-      </div></section>
+        </div><div className="visit-image-attachments"><h3>চিকিৎসার ছবি (ঐচ্ছিক)</h3><p className="image-section-hint">ক্ষত বা চিকিৎসার অগ্রগতির ছবি দিন। Cloudinary-তে সংরক্ষিত হবে—সংবেদনশীল ব্যক্তিগত তথ্য বা মানুষের মুখ থাকা ছবি এড়িয়ে চলুন। সর্বোচ্চ ৫টি ছবি।</p><ImageUploadField files={imageFiles} onChange={setImageFiles} multiple maxFiles={5} label="চিকিৎসার ছবি" /></div></section>
       <section className="form-section"><h2>ওষুধ (ঐচ্ছিক)</h2><div className="form-grid">
         <label className="field span-two">ওষুধের নাম<input name="medicationName" value={form.medicationName} onChange={update} /></label>
         <label className="field">ডোজ<input name="medicationDose" value={form.medicationDose} onChange={update} placeholder="যেমন: ৫ মি.লি." /></label>
@@ -163,7 +174,7 @@ export default function NewVisitPage() {
         <label className="field span-two">অভ্যন্তরীণ ডাক্তার নোট<textarea name="doctorNotes" value={form.doctorNotes} onChange={update} rows="2" /></label>
       </div></section>
       {error && <p className="form-error">{error}</p>}
-      <div className="form-actions"><Link href={form.animalId ? `/app/animals/${form.animalId}` : "/app/cases"} className="secondary-button">বাতিল</Link><button className="primary-button" disabled={saving || !animals.length}>{saving ? "সংরক্ষণ হচ্ছে..." : "ভিজিট সংরক্ষণ করুন"}</button></div>
+      <div className="form-actions"><Link href={form.animalId ? `/app/animals/${form.animalId}` : "/app/cases"} className="secondary-button">বাতিল</Link><button className="primary-button" disabled={saving || !animals.length}>{saving ? uploadingImages ? "ছবি আপলোড হচ্ছে..." : "সংরক্ষণ হচ্ছে..." : "ভিজিট সংরক্ষণ করুন"}</button></div>
     </form>
   </main>;
 }

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiRequest, getToken } from "../../../../lib/api";
+import { uploadClinicImage } from "../../../../lib/imageUpload";
+import ImageUploadField from "../../../../components/ImageUploadField";
 
 const species = [["cattle", "গরু"], ["buffalo", "মহিষ"], ["goat", "ছাগল"], ["sheep", "ভেড়া"], ["dog", "কুকুর"], ["cat", "বিড়াল"], ["poultry", "হাঁস-মুরগি"], ["other", "অন্যান্য"]];
 
@@ -11,8 +13,10 @@ export default function NewAnimalPage() {
   const router = useRouter();
   const [owners, setOwners] = useState([]);
   const [form, setForm] = useState({ ownerId: "", species: "cattle", tagNumber: "", name: "", breed: "", sex: "unknown", birthDate: "", estimatedAgeMonths: "", weightKg: "", color: "", identifyingMarks: "", isPregnant: false, isLactating: false });
+  const [imageFiles, setImageFiles] = useState([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   useEffect(() => {
     const token = getToken();
@@ -36,12 +40,17 @@ export default function NewAnimalPage() {
     setError("");
     try {
       const payload = Object.fromEntries(Object.entries(form).filter(([, value]) => value !== ""));
+      if (imageFiles.length) {
+        setUploadingImage(true);
+        payload.image = await uploadClinicImage(imageFiles[0], getToken(), "animals");
+      }
       const result = await apiRequest("/animals", getToken(), { method: "POST", body: JSON.stringify(payload) });
       router.push("/app/animals");
     } catch (requestError) {
       setError(requestError.message);
     } finally {
       setSaving(false);
+      setUploadingImage(false);
     }
   }
 
@@ -63,9 +72,10 @@ export default function NewAnimalPage() {
           <label className="field">রং<input name="color" value={form.color} onChange={update} /></label>
           <label className="field span-two">বিশেষ চিহ্ন<textarea name="identifyingMarks" value={form.identifyingMarks} onChange={update} rows="2" /></label>
         </div></section>
+        <section className="form-section"><h2>পশুর ছবি (ঐচ্ছিক)</h2><p className="image-section-hint">পরিচয় নিশ্চিত করতে পশুর একটি পরিষ্কার ছবি যোগ করুন।</p><ImageUploadField files={imageFiles} onChange={setImageFiles} /></section>
         {form.species !== "dog" && form.species !== "cat" && <section className="form-section"><h2>প্রযোজ্য অবস্থা</h2><div className="check-row"><label><input type="checkbox" name="isPregnant" checked={form.isPregnant} onChange={update} /> গর্ভবতী</label><label><input type="checkbox" name="isLactating" checked={form.isLactating} onChange={update} /> দুধ দিচ্ছে</label></div></section>}
         {error && <p className="form-error">{error}</p>}
-        <div className="form-actions"><Link href="/app/animals" className="secondary-button">বাতিল</Link><button className="primary-button" disabled={saving || owners.length === 0}>{saving ? "সংরক্ষণ হচ্ছে..." : "পশু সংরক্ষণ করুন"}</button></div>
+        <div className="form-actions"><Link href="/app/animals" className="secondary-button">বাতিল</Link><button className="primary-button" disabled={saving || owners.length === 0}>{saving ? uploadingImage ? "ছবি আপলোড হচ্ছে..." : "সংরক্ষণ হচ্ছে..." : "পশু সংরক্ষণ করুন"}</button></div>
       </form>
     </main>
   );
