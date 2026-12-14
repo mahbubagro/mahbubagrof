@@ -7,4 +7,5 @@ coverage/
 .env.local
 .env.development
 .env.*.local
+local.env
 npm-debug.log*
