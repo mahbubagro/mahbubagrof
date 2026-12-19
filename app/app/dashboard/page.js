@@ -47,6 +47,7 @@ function Dashboard({ token, onLogout }) {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
   const searchRef = useRef(null);
+  const hasFilters = Object.values(searchFilters).some(Boolean);
 
   useEffect(() => {
     function focusSearch(event) {
@@ -74,7 +75,6 @@ function Dashboard({ token, onLogout }) {
   }, [isDemo, token]);
 
   useEffect(() => {
-    const hasFilters = Object.values(searchFilters).some(Boolean);
     if (!query.trim() && !hasFilters) {
       setResults([]);
       return undefined;
@@ -105,7 +105,7 @@ function Dashboard({ token, onLogout }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [isDemo, query, searchFilters, token]);
+  }, [hasFilters, isDemo, query, searchFilters, token]);
 
   const dateLabel = useMemo(() => new Intl.DateTimeFormat("bn-BD", { dateStyle: "full" }).format(new Date()), []);
 
