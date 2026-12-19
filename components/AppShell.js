@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DEMO_TOKEN, demoModeEnabled } from "../lib/demo";
+import { getRole } from "../lib/api";
 
 const primaryRoutes = [
   { href: "/app/dashboard", label: "ড্যাশবোর্ড", icon: "home" },
@@ -13,10 +14,13 @@ const primaryRoutes = [
 ];
 
 const additionalRoutes = [
+  { href: "/app/appointments", label: "অ্যাপয়েন্টমেন্ট", icon: "calendar" },
   { href: "/app/visits/new", label: "নতুন ভিজিট", icon: "plus" },
   { href: "/app/animals/new", label: "পশু নিবন্ধন", icon: "animals" },
   { href: "/app/owners/new", label: "মালিক যোগ করুন", icon: "owners" },
   { href: "/app/dashboard#reminders", label: "রিমাইন্ডার", icon: "reminders" },
+  { href: "/app/reports", label: "রিপোর্ট ও ব্যাকআপ", icon: "reports", roles: ["admin", "veterinarian"] },
+  { href: "/app/activity", label: "কার্যকলাপ লগ", icon: "activity", roles: ["admin"] },
 ];
 
 function NavigationIcon({ name }) {
@@ -27,6 +31,9 @@ function NavigationIcon({ name }) {
     cases: <><path d="M4 5h16v15H4zM8 3v4M16 3v4M8 11h8M8 15h5" /></>,
     reminders: <><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,
     plus: <><path d="M12 5v14M5 12h14" /></>,
+    calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,
+    reports: <><path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-6" /></>,
+    activity: <><path d="M3 12h4l3-8 4 16 3-8h4" /></>,
   };
   return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
@@ -41,6 +48,7 @@ export default function AppShell({ children }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [role, setRole] = useState("");
 
   useEffect(() => {
     const token = sessionStorage.getItem("mahbubagro-token");
@@ -49,6 +57,7 @@ export default function AppShell({ children }) {
       router.replace(`/login?next=${encodeURIComponent(pathname || "/app/dashboard")}`);
       return;
     }
+    setRole(getRole(token));
     setReady(true);
   }, [pathname, router]);
 
@@ -60,6 +69,8 @@ export default function AppShell({ children }) {
     sessionStorage.removeItem("mahbubagro-token");
     router.replace("/login");
   }
+
+  const visibleAdditionalRoutes = additionalRoutes.filter((route) => !route.roles || route.roles.includes(role));
 
   if (!ready) return <main className="loading-screen"><span className="spinner" />অ্যাপ লোড হচ্ছে...</main>;
 
@@ -73,7 +84,7 @@ export default function AppShell({ children }) {
         </nav>
         <div className="nav-caption nav-caption-spaced">দ্রুত কাজ</div>
         <nav className="main-nav" aria-label="দ্রুত কাজ">
-          {additionalRoutes.map((route) => <Link className={`nav-link${isActiveRoute(pathname, route.href) ? " active" : ""}`} href={route.href} key={route.href}><NavigationIcon name={route.icon} />{route.label}</Link>)}
+          {visibleAdditionalRoutes.map((route) => <Link className={`nav-link${isActiveRoute(pathname, route.href) ? " active" : ""}`} href={route.href} key={route.href}><NavigationIcon name={route.icon} />{route.label}</Link>)}
         </nav>
         <div className="sidebar-bottom">
           <div className="support-card"><span className="support-icon">✳</span><strong>সহায়তা দরকার?</strong><p>আপনার ক্লিনিকের তথ্য গুছিয়ে রাখুন, এক জায়গায়।</p></div>
@@ -87,7 +98,7 @@ export default function AppShell({ children }) {
         <button className="mobile-menu-scrim" aria-label="মেনু বন্ধ করুন" onClick={() => setMoreOpen(false)} />
         <section className="mobile-more-menu" aria-label="সব অ্যাপ রুট">
           <div className="mobile-more-heading"><strong>সব রুট</strong><button onClick={() => setMoreOpen(false)} aria-label="বন্ধ করুন">×</button></div>
-          {[...primaryRoutes, ...additionalRoutes].map((route) => <Link href={route.href} key={route.href}><NavigationIcon name={route.icon} />{route.label}</Link>)}
+          {[...primaryRoutes, ...visibleAdditionalRoutes].map((route) => <Link href={route.href} key={route.href}><NavigationIcon name={route.icon} />{route.label}</Link>)}
           <Link href="/"><NavigationIcon name="home" />প্রতিষ্ঠানের ওয়েবসাইট</Link>
           <button className="mobile-logout" onClick={logout}>লগআউট</button>
         </section>

@@ -41,6 +41,7 @@ function Dashboard({ token, onLogout }) {
   const isDemo = demoModeEnabled && token === DEMO_TOKEN;
   const [summary, setSummary] = useState(null);
   const [query, setQuery] = useState("");
+  const [searchFilters, setSearchFilters] = useState({ entity: "", species: "", status: "", from: "", to: "" });
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
@@ -73,20 +74,29 @@ function Dashboard({ token, onLogout }) {
   }, [isDemo, token]);
 
   useEffect(() => {
-    if (!query.trim()) {
+    const hasFilters = Object.values(searchFilters).some(Boolean);
+    if (!query.trim() && !hasFilters) {
       setResults([]);
       return undefined;
     }
     if (isDemo) {
       const normalizedQuery = query.trim().toLocaleLowerCase("bn-BD");
-      setResults(DEMO_SEARCH_RESULTS.filter((item) => `${item.title} ${item.subtitle}`.toLocaleLowerCase("bn-BD").includes(normalizedQuery)));
+      setResults(DEMO_SEARCH_RESULTS.filter((item) => (
+        (!normalizedQuery || `${item.title} ${item.subtitle}`.toLocaleLowerCase("bn-BD").includes(normalizedQuery))
+        && (!searchFilters.entity || item.type === searchFilters.entity)
+      )));
       setSearching(false);
       return undefined;
+    }
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    for (const [key, value] of Object.entries(searchFilters)) {
+      if (value) params.set(key, value);
     }
     let active = true;
     const timer = setTimeout(() => {
       setSearching(true);
-      request(`/search?q=${encodeURIComponent(query.trim())}`, token)
+      request(`/search?${params.toString()}`, token)
         .then((data) => { if (active) setResults(data.results || []); })
         .catch((requestError) => { if (active) setError(requestError.message); })
         .finally(() => { if (active) setSearching(false); });
@@ -95,7 +105,7 @@ function Dashboard({ token, onLogout }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [isDemo, query, token]);
+  }, [isDemo, query, searchFilters, token]);
 
   const dateLabel = useMemo(() => new Intl.DateTimeFormat("bn-BD", { dateStyle: "full" }).format(new Date()), []);
 
@@ -125,7 +135,15 @@ function Dashboard({ token, onLogout }) {
 
           <section className="search-panel">
             <div className="search-input-wrap"><Icon name="search" /><input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="মালিক, ফোন, পশুর ID, রোগ বা ওষুধ দিয়ে খুঁজুন..." /><kbd>Ctrl/⌘ K</kbd></div>
-            {query.trim() && <div className="search-results">
+            <div className="search-filter-row" aria-label="সার্চ ফিল্টার">
+              <select aria-label="রেকর্ডের ধরন" value={searchFilters.entity} onChange={(event) => setSearchFilters((current) => ({ ...current, entity: event.target.value }))}><option value="">সব রেকর্ড</option><option value="owner">মালিক</option><option value="animal">পশু</option><option value="case">কেস</option><option value="visit">ভিজিট</option></select>
+              <select aria-label="প্রজাতি" value={searchFilters.species} onChange={(event) => setSearchFilters((current) => ({ ...current, species: event.target.value }))}><option value="">সব প্রজাতি</option><option value="cattle">গরু</option><option value="buffalo">মহিষ</option><option value="goat">ছাগল</option><option value="sheep">ভেড়া</option><option value="dog">কুকুর</option><option value="cat">বিড়াল</option><option value="poultry">হাঁস-মুরগি</option><option value="other">অন্যান্য</option></select>
+              <select aria-label="কেসের অবস্থা" value={searchFilters.status} onChange={(event) => setSearchFilters((current) => ({ ...current, status: event.target.value }))}><option value="">সব অবস্থা</option><option value="open">চলমান</option><option value="resolved">সুস্থ</option><option value="archived">আর্কাইভ</option></select>
+              <label>শুরু<input aria-label="শুরুর তারিখ" type="date" value={searchFilters.from} onChange={(event) => setSearchFilters((current) => ({ ...current, from: event.target.value }))} /></label>
+              <label>শেষ<input aria-label="শেষের তারিখ" type="date" value={searchFilters.to} onChange={(event) => setSearchFilters((current) => ({ ...current, to: event.target.value }))} /></label>
+              {hasFilters && <button className="search-filter-reset" type="button" onClick={() => setSearchFilters({ entity: "", species: "", status: "", from: "", to: "" })}>ফিল্টার মুছুন</button>}
+            </div>
+            {(query.trim() || hasFilters) && <div className="search-results">
               <div className="search-results-heading">{searching ? "খোঁজা হচ্ছে..." : `${results.length}টি ফলাফল`}</div>
               {results.map((item) => <Link className="search-result" href={`/app${item.href}`} key={`${item.type}-${item.id}`}><span className="result-icon"><Icon name={item.type === "owner" ? "owners" : "animals"} /></span><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><span className="result-type">{item.label}</span></Link>)}
               {!searching && results.length === 0 && <p className="empty-search">কোনো ফলাফল পাওয়া যায়নি।</p>}
@@ -139,8 +157,11 @@ function Dashboard({ token, onLogout }) {
 
           <section className="dashboard-grid">
             <article className="panel followup-panel" id="reminders">
-              <div className="panel-heading"><div><p className="eyebrow">আজকের সময়সূচি</p><h2>ফলো-আপ ও রিমাইন্ডার</h2></div><a className="subtle-link" href="#reminders">সব দেখুন <Icon name="arrow" /></a></div>
-              {summary?.todayFollowUps?.length ? <div className="followup-list">{summary.todayFollowUps.map((item) => <div className="followup-item" key={item.id}><div className="time-badge">{item.time || "আজ"}</div><div className="pet-avatar"><Icon name="cow" /></div><div className="followup-info"><strong>{item.animalName || item.animalCode}</strong><span>{item.ownerName} · {item.reason || "ফলো-আপ"}</span></div><span className="status-pill">ফলো-আপ</span></div>)}</div> : <div className="empty-state"><div className="empty-illustration"><Icon name="clock" /></div><strong>আজকের জন্য কোনো ফলো-আপ নেই</strong><p>নতুন ভিজিটে ফলো-আপের তারিখ যোগ করলে এখানে দেখাবে।</p></div>}
+              <div className="panel-heading"><div><p className="eyebrow">আজকের সময়সূচি</p><h2>ফলো-আপ ও রিমাইন্ডার</h2></div><Link className="subtle-link" href="/app/appointments">সব দেখুন <Icon name="arrow" /></Link></div>
+              {summary?.todayFollowUps?.length || summary?.todayAppointments?.length ? <>
+                {summary.todayFollowUps?.length > 0 && <div className="followup-list">{summary.todayFollowUps.map((item) => <div className="followup-item" key={item.id}><div className="time-badge">{item.time || "আজ"}</div><div className="pet-avatar"><Icon name="cow" /></div><div className="followup-info"><strong>{item.animalName || item.animalCode}</strong><span>{item.ownerName} · {item.reason || "ফলো-আপ"}</span></div><span className="status-pill">ফলো-আপ</span></div>)}</div>}
+                {summary.todayAppointments?.length > 0 && <><h3 className="schedule-subheading">আজকের অ্যাপয়েন্টমেন্ট</h3><div className="followup-list">{summary.todayAppointments.map((item) => <div className="followup-item" key={item.id}><div className="time-badge">{item.time || "আজ"}</div><div className="pet-avatar"><Icon name="clock" /></div><div className="followup-info"><strong>{item.animalName || item.animalCode}</strong><span>{item.title}</span></div><span className="status-pill">অ্যাপয়েন্টমেন্ট</span></div>)}</div></>}
+              </> : <div className="empty-state"><div className="empty-illustration"><Icon name="clock" /></div><strong>আজ কোনো ফলো-আপ বা অ্যাপয়েন্টমেন্ট নেই</strong><p>ভিজিটে ফলো-আপ যোগ করুন অথবা নতুন অ্যাপয়েন্টমেন্ট তৈরি করুন।</p></div>}
             </article>
             <article className="panel activity-panel">
               <div className="panel-heading"><div><p className="eyebrow">দ্রুত শুরু</p><h2>কী করতে চান?</h2></div></div>
