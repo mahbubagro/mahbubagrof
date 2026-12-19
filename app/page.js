@@ -83,7 +83,7 @@ export default function LandingPage() {
 
       <section className="public-contact" id="contact"><div><p className="public-section-kicker">দায়িত্বশীল পরামর্শ</p><h2>পশুর সুস্থতায়,<br /><em>বিশেষজ্ঞের পরামর্শ নিন।</em></h2><p>এই তথ্য সাধারণ পরিচর্যার জন্য। অসুস্থ পশুর পরীক্ষা ও চিকিৎসার জন্য পশুচিকিৎসকের সঙ্গে যোগাযোগ করুন।</p></div><div className="contact-details">{phone && <a href={`tel:${phone}`}><small>ফোন</small><strong>{phone}</strong></a>}{address && <div><small>ঠিকানা</small><strong>{address}</strong></div>}{!phone && !address && <span className="contact-pending">নিকটস্থ পশুচিকিৎসকের সঙ্গে যোগাযোগ করুন</span>}</div></section>
 
-      <footer className="public-footer"><Link className="public-brand" href="/"><span className="brand-mark small">ম</span><span><strong>মাহবুব এগ্রো</strong><small>ভেটেরিনারি কেয়ার</small></span></Link><span>© {new Date().getFullYear()} মাহবুব এগ্রো · পশুদের সুস্থতায় আপনার পাশে</span><div><Link href="/blog">ব্লগ</Link><Link href="/login">ক্লিনিক লগইন</Link></div></footer>
+      <footer className="public-footer"><Link className="public-brand" href="/"><span className="brand-mark small">ম</span><span><strong>মাহবুব এগ্রো</strong><small>ভেটেরিনারি কেয়ার</small></span></Link><span>© {new Date().getFullYear()} মাহবুব এগ্রো · পশুদের সুস্থতায় আপনার পাশে</span><div><Link href="/login">ক্লিনিক লগইন</Link></div></footer>
     </main>
   );
 }

@@ -125,7 +125,7 @@ export default function NewVisitPage() {
           images,
         }),
       });
-      router.push(`/app/animals/${form.animalId}`);
+      router.push(`/app/animals/${form.animalId}?saved=1`);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -162,16 +162,16 @@ export default function NewVisitPage() {
         <label className="field">প্রয়োগের পথ<input name="medicationRoute" value={form.medicationRoute} onChange={update} placeholder="মুখে / ইনজেকশন" /></label>
         <label className="field">কতবার<input name="medicationFrequency" value={form.medicationFrequency} onChange={update} placeholder="দিনে ২ বার" /></label>
         <label className="field">কতদিন<input type="number" min="0" name="medicationDurationDays" value={form.medicationDurationDays} onChange={update} /></label>
-        <label className="field">শেষ ডোজের তারিখ<input type="date" name="medicationLastDoseDate" value={form.medicationLastDoseDate} onChange={update} /></label>
+        {form.medicationName.trim() && <><label className="field">শেষ ডোজের তারিখ<input type="date" name="medicationLastDoseDate" value={form.medicationLastDoseDate} onChange={update} /></label>
         <label className="field">দুধের withdrawal (দিন)<input type="number" min="0" name="milkWithdrawalDays" value={form.milkWithdrawalDays} onChange={update} /></label>
-        <label className="field">মাংসের withdrawal (দিন)<input type="number" min="0" name="meatWithdrawalDays" value={form.meatWithdrawalDays} onChange={update} /></label>
+        <label className="field">মাংসের withdrawal (দিন)<input type="number" min="0" name="meatWithdrawalDays" value={form.meatWithdrawalDays} onChange={update} /></label></>}
       </div>{(milkEnd || meatEnd) && <div className="withdrawal-preview">{milkEnd && <span>দুধ ব্যবহার নিরাপদ: <strong>{milkEnd}</strong></span>}{meatEnd && <span>মাংস ব্যবহার নিরাপদ: <strong>{meatEnd}</strong></span>}</div>}</section>
       <section className="form-section"><h2>ফলো-আপ ও ফি</h2><div className="form-grid">
         <label className="field">ফলো-আপের তারিখ<input type="datetime-local" name="followUpAt" value={form.followUpAt} onChange={update} /></label>
         <label className="field">মোট ফি (৳)<input type="number" min="0" step="0.01" name="feeAmount" value={form.feeAmount} onChange={update} /></label>
         <label className="field">এখন পরিশোধ (৳)<input type="number" min="0" step="0.01" name="paidAmount" value={form.paidAmount} onChange={update} /></label>
-        <label className="field span-two">ফলো-আপ / ডাক্তারের নোট<textarea name="followUpNote" value={form.followUpNote} onChange={update} rows="2" /></label>
-        <label className="field span-two">অভ্যন্তরীণ ডাক্তার নোট<textarea name="doctorNotes" value={form.doctorNotes} onChange={update} rows="2" /></label>
+        <label className="field span-two">ফলো-আপ নোট<textarea name="followUpNote" value={form.followUpNote} onChange={update} rows="2" placeholder="পরের দেখা সম্পর্কে বা মালিককে প্রদেয় নির্দেশনা" /></label>
+        <label className="field span-two">অভ্যন্তরীণ ডাক্তার নোট<textarea name="doctorNotes" value={form.doctorNotes} onChange={update} rows="2" placeholder="কর্মীদের জন্য ব্যক্তিগত ক্লিনিকাল নোট" /></label>
       </div></section>
       {error && <p className="form-error">{error}</p>}
       <div className="form-actions"><Link href={form.animalId ? `/app/animals/${form.animalId}` : "/app/cases"} className="secondary-button">বাতিল</Link><button className="primary-button" disabled={saving || !animals.length}>{saving ? uploadingImages ? "ছবি আপলোড হচ্ছে..." : "সংরক্ষণ হচ্ছে..." : "ভিজিট সংরক্ষণ করুন"}</button></div>

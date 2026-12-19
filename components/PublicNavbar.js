@@ -11,7 +11,6 @@ export default function PublicNavbar({ currentPage = "home" }) {
   const navigationLinks = [
     { href: `${sectionPath}#advice`, label: "পরামর্শ" },
     { href: `${sectionPath}#topics`, label: "পরামর্শের প্রস্তুতি" },
-    { href: "/blog", label: "ব্লগ", selected: currentPage === "blog" },
     { href: `${sectionPath}#about`, label: "আমাদের সম্পর্কে" },
   ];
   const contactHref = `${sectionPath}#contact`;

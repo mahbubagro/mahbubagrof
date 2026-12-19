@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { DEMO_SEARCH_RESULTS, DEMO_SUMMARY, DEMO_TOKEN, demoModeEnabled } from "../../../lib/demo";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
@@ -46,6 +45,18 @@ function Dashboard({ token, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
+  const searchRef = useRef(null);
+
+  useEffect(() => {
+    function focusSearch(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, []);
 
   useEffect(() => {
     if (isDemo) {
@@ -113,7 +124,7 @@ function Dashboard({ token, onLogout }) {
           </section>
 
           <section className="search-panel">
-            <div className="search-input-wrap"><Icon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="মালিক, ফোন, পশুর ID, রোগ বা ওষুধ দিয়ে খুঁজুন..." /><kbd>⌘ K</kbd></div>
+            <div className="search-input-wrap"><Icon name="search" /><input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="মালিক, ফোন, পশুর ID, রোগ বা ওষুধ দিয়ে খুঁজুন..." /><kbd>Ctrl/⌘ K</kbd></div>
             {query.trim() && <div className="search-results">
               <div className="search-results-heading">{searching ? "খোঁজা হচ্ছে..." : `${results.length}টি ফলাফল`}</div>
               {results.map((item) => <Link className="search-result" href={`/app${item.href}`} key={`${item.type}-${item.id}`}><span className="result-icon"><Icon name={item.type === "owner" ? "owners" : "animals"} /></span><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><span className="result-type">{item.label}</span></Link>)}
@@ -148,24 +159,16 @@ function Dashboard({ token, onLogout }) {
 }
 
 export default function Home() {
-  const router = useRouter();
   const [token, setToken] = useState(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const storedToken = sessionStorage.getItem("mahbubagro-token");
-    if (storedToken === DEMO_TOKEN && !demoModeEnabled) {
-      sessionStorage.removeItem("mahbubagro-token");
-    } else {
-      setToken(storedToken);
-    }
+    setToken(storedToken);
     setReady(true);
   }, []);
 
   if (!ready) return <main className="loading-screen"><span className="spinner" /></main>;
-  if (!token) {
-    router.replace("/login?next=%2Fapp%2Fdashboard");
-    return <main className="loading-screen"><span className="spinner" />লগইন পেজে নেওয়া হচ্ছে...</main>;
-  }
-  return <Dashboard token={token} onLogout={() => { sessionStorage.removeItem("mahbubagro-token"); router.replace("/login"); }} />;
+  if (!token) return <main className="loading-screen"><span className="spinner" />লোড হচ্ছে...</main>;
+  return <Dashboard token={token} onLogout={() => { sessionStorage.removeItem("mahbubagro-token"); window.location.replace("/login"); }} />;
 }

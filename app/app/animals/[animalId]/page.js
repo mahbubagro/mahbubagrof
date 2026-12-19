@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { apiRequest, getToken } from "../../../../lib/api";
 import { uploadClinicImage } from "../../../../lib/imageUpload";
 
@@ -12,6 +13,7 @@ const dateLabel = (value) => value ? new Intl.DateTimeFormat("bn-BD", { dateStyl
 
 export default function AnimalProfilePage() {
   const { animalId } = useParams();
+  const searchParams = useSearchParams();
   const [animal, setAnimal] = useState(null);
   const [cases, setCases] = useState([]);
   const [visits, setVisits] = useState([]);
@@ -20,6 +22,11 @@ export default function AnimalProfilePage() {
   const [photoError, setPhotoError] = useState("");
   const [photoSaving, setPhotoSaving] = useState(false);
   const photoInputRef = useRef(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState("");
+  const [saved, setSaved] = useState(searchParams.get("saved") === "1");
+  const [editForm, setEditForm] = useState({});
 
   useEffect(() => {
     const token = getToken();
@@ -33,6 +40,7 @@ export default function AnimalProfilePage() {
       apiRequest(`/visits?animalId=${encodeURIComponent(animalId)}`, token),
     ]).then(([animalData, caseData, visitData]) => {
       setAnimal(animalData.animal);
+      setEditForm(animalData.animal);
       setCases(caseData.cases || []);
       setVisits(visitData.visits || []);
     }).catch((requestError) => setError(requestError.message)).finally(() => setLoading(false));
@@ -56,6 +64,46 @@ export default function AnimalProfilePage() {
     } finally {
       setPhotoSaving(false);
     }
+
+    function openEdit() {
+      setEditForm({
+        name: animal.name || "",
+        breed: animal.breed || "",
+        tagNumber: animal.tagNumber || "",
+        sex: animal.sex || "unknown",
+        birthDate: animal.birthDate ? new Date(animal.birthDate).toISOString().slice(0, 10) : "",
+        estimatedAgeMonths: animal.estimatedAgeMonths ?? "",
+        weightKg: animal.weightKg ?? "",
+        color: animal.color || "",
+        identifyingMarks: animal.identifyingMarks || "",
+        isPregnant: Boolean(animal.isPregnant),
+        isLactating: Boolean(animal.isLactating),
+      });
+      setEditError("");
+      setEditOpen(true);
+    }
+
+    function updateEdit(event) {
+      const { name, value, checked, type } = event.target;
+      setEditForm((current) => ({ ...current, [name]: type === "checkbox" ? checked : value }));
+    }
+
+    async function submitEdit(event) {
+      event.preventDefault();
+      setEditSaving(true);
+      setEditError("");
+      try {
+        const payload = Object.fromEntries(Object.entries(editForm).filter(([, value]) => value !== ""));
+        const result = await apiRequest(`/animals/${animalId}`, getToken(), { method: "PATCH", body: JSON.stringify(payload) });
+        setAnimal(result.animal);
+        setSaved(true);
+        setEditOpen(false);
+      } catch (requestError) {
+        setEditError(requestError.message);
+      } finally {
+        setEditSaving(false);
+      }
+    }
   }
 
   if (loading) return <main className="records-page records-loading">প্রোফাইল লোড হচ্ছে...</main>;
@@ -63,6 +111,7 @@ export default function AnimalProfilePage() {
 
   return <main className="records-page">
     <Link href="/app/animals" className="back-link">← পশুর তালিকায় ফিরুন</Link>
+    {saved && <div className="success-banner" role="status"><strong>ভিজিট বা পশুর তথ্য সংরক্ষণ সফল হয়েছে</strong><button type="button" onClick={() => setSaved(false)} aria-label="বার্তা বন্ধ করুন">×</button></div>}
     <section className="animal-profile-card">
       <div className="profile-animal-photo">
         {animal.image?.url
@@ -73,8 +122,25 @@ export default function AnimalProfilePage() {
         {photoError && <span className="profile-photo-error" role="alert">{photoError}</span>}
       </div>
       <div className="animal-profile-details"><p className="eyebrow">পশুর প্রোফাইল</p><h1>{animal.name || animal.animalCode}</h1><p className="muted">{animal.animalCode} · {speciesLabels[animal.species] || animal.species}{animal.breed ? ` · ${animal.breed}` : ""}</p><div className="profile-meta"><span>মালিক: <strong>{animal.ownerId?.fullName || "—"}</strong></span><span>ফোন: <strong>{animal.ownerId?.phones?.[0]?.number || "—"}</strong></span><span>ট্যাগ: <strong>{animal.tagNumber || "—"}</strong></span></div></div>
-      <Link href={`/app/visits/new?animalId=${animal._id}`} className="primary-button">＋ নতুন ভিজিট</Link>
+      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>সম্পাদনা</button><Link href={`/app/visits/new?animalId=${animal._id}`} className="primary-button">＋ নতুন ভিজিট</Link></div>
     </section>
+    {editOpen && <form className="edit-animal-panel" onSubmit={submitEdit}>
+      <div className="panel-heading"><div><p className="eyebrow">পশুর প্রোফাইল</p><h2>তথ্য সম্পাদনা</h2></div><button type="button" className="edit-close" onClick={() => setEditOpen(false)} aria-label="সম্পাদনা বন্ধ করুন">×</button></div>
+      <div className="form-grid">
+        <label className="field">নাম<input name="name" value={editForm.name || ""} onChange={updateEdit} /></label>
+        <label className="field">জাত<input name="breed" value={editForm.breed || ""} onChange={updateEdit} /></label>
+        <label className="field">ট্যাগ নম্বর<input name="tagNumber" value={editForm.tagNumber || ""} onChange={updateEdit} /></label>
+        <label className="field">লিঙ্গ<select name="sex" value={editForm.sex || "unknown"} onChange={updateEdit}><option value="unknown">উল্লেখ নেই</option><option value="male">পুরুষ</option><option value="female">স্ত্রী</option></select></label>
+        <label className="field">জন্মতারিখ<input type="date" name="birthDate" value={editForm.birthDate || ""} onChange={updateEdit} /></label>
+        <label className="field">আনুমানিক বয়স (মাস)<input type="number" min="0" name="estimatedAgeMonths" value={editForm.estimatedAgeMonths ?? ""} onChange={updateEdit} /></label>
+        <label className="field">ওজন (কেজি)<input type="number" min="0" step="0.1" name="weightKg" value={editForm.weightKg ?? ""} onChange={updateEdit} /></label>
+        <label className="field">রং<input name="color" value={editForm.color || ""} onChange={updateEdit} /></label>
+        <label className="field span-two">বিশেষ চিহ্ন<textarea name="identifyingMarks" value={editForm.identifyingMarks || ""} onChange={updateEdit} rows="2" /></label>
+      </div>
+      {(animal.species !== "dog" && animal.species !== "cat") && <div className="check-row edit-check-row"><label><input type="checkbox" name="isPregnant" checked={Boolean(editForm.isPregnant)} onChange={updateEdit} /> গর্ভবতী</label><label><input type="checkbox" name="isLactating" checked={Boolean(editForm.isLactating)} onChange={updateEdit} /> দুধ দিচ্ছে</label></div>}
+      {editError && <p className="form-error">{editError}</p>}
+      <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setEditOpen(false)}>বাতিল</button><button className="primary-button" disabled={editSaving}>{editSaving ? "সংরক্ষণ হচ্ছে..." : "পরিবর্তন সংরক্ষণ করুন"}</button></div>
+    </form>}
     <section className="profile-stat-row"><div><span>কেস</span><strong>{cases.length.toLocaleString("bn-BD")}</strong></div><div><span>ভিজিট</span><strong>{visits.length.toLocaleString("bn-BD")}</strong></div><div><span>ওজন</span><strong>{animal.weightKg ? `${animal.weightKg} কেজি` : "—"}</strong></div><div><span>লিঙ্গ</span><strong>{animal.sex === "male" ? "পুরুষ" : animal.sex === "female" ? "স্ত্রী" : "উল্লেখ নেই"}</strong></div></section>
     <section className="profile-section"><div className="panel-heading"><div><p className="eyebrow">চিকিৎসার ইতিহাস</p><h2>কেস ও ভিজিটের টাইমলাইন</h2></div><Link href="/app/cases" className="subtle-link">সব কেস দেখুন →</Link></div>
       {visits.length ? <div className="medical-timeline">{visits.map((visit) => {

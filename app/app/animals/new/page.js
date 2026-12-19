@@ -25,7 +25,11 @@ export default function NewAnimalPage() {
       return;
     }
     apiRequest("/owners?limit=100", token)
-      .then((data) => setOwners(data.owners || []))
+      .then((data) => {
+        const ownerId = new URLSearchParams(window.location.search).get("ownerId");
+        setOwners(data.owners || []);
+        if (ownerId) setForm((current) => ({ ...current, ownerId }));
+      })
       .catch((requestError) => setError(requestError.message));
   }, []);
 
@@ -45,7 +49,7 @@ export default function NewAnimalPage() {
         payload.image = await uploadClinicImage(imageFiles[0], getToken(), "animals");
       }
       const result = await apiRequest("/animals", getToken(), { method: "POST", body: JSON.stringify(payload) });
-      router.push("/app/animals");
+      router.push("/app/animals?saved=1");
     } catch (requestError) {
       setError(requestError.message);
     } finally {

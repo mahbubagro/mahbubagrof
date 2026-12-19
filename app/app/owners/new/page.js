@@ -26,7 +26,7 @@ export default function NewOwnerPage() {
     try {
       const { phone, alternatePhone, ...ownerFields } = form;
       await apiRequest("/owners", getToken(), { method: "POST", body: JSON.stringify({ ...ownerFields, phones }) });
-      router.push("/app/owners");
+      router.push("/app/owners?saved=1");
     } catch (requestError) {
       setError(requestError.message);
     } finally {
