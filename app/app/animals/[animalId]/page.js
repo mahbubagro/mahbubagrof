@@ -64,45 +64,45 @@ export default function AnimalProfilePage() {
     } finally {
       setPhotoSaving(false);
     }
+  }
 
-    function openEdit() {
-      setEditForm({
-        name: animal.name || "",
-        breed: animal.breed || "",
-        tagNumber: animal.tagNumber || "",
-        sex: animal.sex || "unknown",
-        birthDate: animal.birthDate ? new Date(animal.birthDate).toISOString().slice(0, 10) : "",
-        estimatedAgeMonths: animal.estimatedAgeMonths ?? "",
-        weightKg: animal.weightKg ?? "",
-        color: animal.color || "",
-        identifyingMarks: animal.identifyingMarks || "",
-        isPregnant: Boolean(animal.isPregnant),
-        isLactating: Boolean(animal.isLactating),
-      });
-      setEditError("");
-      setEditOpen(true);
-    }
+  function openEdit() {
+    setEditForm({
+      name: animal.name || "",
+      breed: animal.breed || "",
+      tagNumber: animal.tagNumber || "",
+      sex: animal.sex || "unknown",
+      birthDate: animal.birthDate ? new Date(animal.birthDate).toISOString().slice(0, 10) : "",
+      estimatedAgeMonths: animal.estimatedAgeMonths ?? "",
+      weightKg: animal.weightKg ?? "",
+      color: animal.color || "",
+      identifyingMarks: animal.identifyingMarks || "",
+      isPregnant: Boolean(animal.isPregnant),
+      isLactating: Boolean(animal.isLactating),
+    });
+    setEditError("");
+    setEditOpen(true);
+  }
 
-    function updateEdit(event) {
-      const { name, value, checked, type } = event.target;
-      setEditForm((current) => ({ ...current, [name]: type === "checkbox" ? checked : value }));
-    }
+  function updateEdit(event) {
+    const { name, value, checked, type } = event.target;
+    setEditForm((current) => ({ ...current, [name]: type === "checkbox" ? checked : value }));
+  }
 
-    async function submitEdit(event) {
-      event.preventDefault();
-      setEditSaving(true);
-      setEditError("");
-      try {
-        const payload = Object.fromEntries(Object.entries(editForm).filter(([, value]) => value !== ""));
-        const result = await apiRequest(`/animals/${animalId}`, getToken(), { method: "PATCH", body: JSON.stringify(payload) });
-        setAnimal(result.animal);
-        setSaved(true);
-        setEditOpen(false);
-      } catch (requestError) {
-        setEditError(requestError.message);
-      } finally {
-        setEditSaving(false);
-      }
+  async function submitEdit(event) {
+    event.preventDefault();
+    setEditSaving(true);
+    setEditError("");
+    try {
+      const payload = Object.fromEntries(Object.entries(editForm).filter(([, value]) => value !== ""));
+      const result = await apiRequest(`/animals/${animalId}`, getToken(), { method: "PATCH", body: JSON.stringify(payload) });
+      setAnimal(result.animal);
+      setSaved(true);
+      setEditOpen(false);
+    } catch (requestError) {
+      setEditError(requestError.message);
+    } finally {
+      setEditSaving(false);
     }
   }
 
