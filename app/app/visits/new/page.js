@@ -13,10 +13,11 @@ const dateOnly = (value) => value ? new Date(`${value}T00:00:00`).toLocaleDateSt
 
 export default function NewVisitPage() {
   const router = useRouter();
+  const [owners, setOwners] = useState([]);
   const [animals, setAnimals] = useState([]);
   const [cases, setCases] = useState([]);
   const [imageFiles, setImageFiles] = useState([]);
-  const [form, setForm] = useState({ animalId: "", caseMode: "existing", caseId: "", caseTitle: "", isChronic: false, visitedAt: "", locationType: "clinic", locationAddress: "", complaint: "", temperatureC: "", weightKg: "", diagnosis: "", treatment: "", testResults: "", doctorNotes: "", followUpAt: "", followUpNote: "", feeAmount: "", paidAmount: "", medicationName: "", medicationDose: "", medicationRoute: "", medicationFrequency: "", medicationDurationDays: "", medicationLastDoseDate: "", milkWithdrawalDays: "", meatWithdrawalDays: "" });
+  const [form, setForm] = useState({ ownerId: "", animalId: "", caseMode: "existing", caseId: "", caseTitle: "", isChronic: false, visitedAt: "", complaint: "", temperatureC: "", weightKg: "", diagnosis: "", treatment: "", testResults: "", followUpAt: "", medicationName: "", medicationDose: "", medicationRoute: "", medicationFrequency: "", medicationDurationDays: "", medicationLastDoseDate: "", milkWithdrawalDays: "", meatWithdrawalDays: "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
@@ -32,11 +33,21 @@ export default function NewVisitPage() {
         setAnimals(data.animals || []);
         const animalId = new URLSearchParams(window.location.search).get("animalId");
         if (animalId && data.animals.some((animal) => animal._id === animalId)) {
-          setForm((current) => ({ ...current, animalId }));
+          const selectedAnimal = data.animals.find((animal) => animal._id === animalId);
+          const ownerId = selectedAnimal?.ownerId?._id || "";
+          setForm((current) => ({ ...current, ownerId, animalId }));
         }
       })
       .catch((requestError) => setError(requestError.message));
-    setForm((current) => ({ ...current, visitedAt: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) }));
+    apiRequest("/owners?limit=100", token)
+      .then((data) => setOwners(data.owners || []))
+      .catch((requestError) => setError(requestError.message));
+    const now = new Date();
+    setForm((current) => ({
+      ...current,
+      visitedAt: new Date(Date.now() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16),
+      followUpAt: localDateValue(now),
+    }));
   }, []);
 
   useEffect(() => {
@@ -74,6 +85,10 @@ export default function NewVisitPage() {
     date.setDate(date.getDate() + Number(form.meatWithdrawalDays));
     return dateOnly(localDateValue(date));
   }, [form.medicationLastDoseDate, form.meatWithdrawalDays]);
+  const ownerAnimals = useMemo(
+    () => animals.filter((animal) => (animal.ownerId?._id || animal.ownerId) === form.ownerId),
+    [animals, form.ownerId]
+  );
 
   async function submit(event) {
     event.preventDefault();
@@ -91,7 +106,6 @@ export default function NewVisitPage() {
         milkWithdrawalDays: form.milkWithdrawalDays,
         meatWithdrawalDays: form.meatWithdrawalDays,
       }] : [];
-      const payments = Number(form.paidAmount) > 0 ? [{ amount: Number(form.paidAmount) }] : [];
       setUploadingImages(imageFiles.length > 0);
       const images = [];
       for (const file of imageFiles) {
@@ -108,19 +122,15 @@ export default function NewVisitPage() {
           animalId: form.animalId,
           caseId,
           visitedAt: toIso(form.visitedAt),
-          locationType: form.locationType,
-          locationAddress: form.locationAddress,
           complaint: form.complaint,
           temperatureC: form.temperatureC,
           weightKg: form.weightKg,
           diagnosis: form.diagnosis,
           treatment: form.treatment,
           testResults: form.testResults,
-          doctorNotes: form.doctorNotes,
           followUpAt: toIso(form.followUpAt),
-          followUpNote: form.followUpNote,
-          feeAmount: Number(form.feeAmount || 0),
-          payments,
+          feeAmount: 0,
+          payments: [],
           medications: medication,
           images,
         }),
@@ -139,7 +149,8 @@ export default function NewVisitPage() {
     <div className="form-heading"><p className="eyebrow">চিকিৎসার নথি</p><h1>নতুন ভিজিট</h1><p className="muted">আগের কেসে ফলো-আপ যোগ করুন, অথবা নতুন সমস্যা হলে নতুন কেস খুলুন।</p></div>
     <form className="record-form" onSubmit={submit}>
       <section className="form-section"><h2>পশু ও কেস</h2><div className="form-grid">
-        <label className="field span-two">পশু নির্বাচন <select name="animalId" value={form.animalId} onChange={(event) => setForm((current) => ({ ...current, animalId: event.target.value, caseId: "", caseMode: "existing" }))} required><option value="">পশু নির্বাচন করুন</option>{animals.map((animal) => <option value={animal._id} key={animal._id}>{animal.animalCode} · {animal.name || "নাম নেই"} · {animal.ownerId?.fullName}</option>)}</select>{animals.length === 0 && <small className="field-hint"><Link href="/app/animals/new">আগে একটি পশু নিবন্ধন করুন</Link></small>}</label>
+        <label className="field span-two">মালিক নির্বাচন<select name="ownerId" value={form.ownerId} onChange={(event) => setForm((current) => ({ ...current, ownerId: event.target.value, animalId: "", caseId: "", caseMode: "existing" }))} required><option value="">মালিক নির্বাচন করুন</option>{owners.map((owner) => <option value={owner._id} key={owner._id}>{owner.fullName} · {owner.phones?.[0]?.number}</option>)}</select>{owners.length === 0 && <small className="field-hint"><Link href="/app/owners/new">আগে একটি মালিক নিবন্ধন করুন</Link></small>}</label>
+        <label className="field span-two">পশু নির্বাচন<select name="animalId" value={form.animalId} onChange={(event) => setForm((current) => ({ ...current, animalId: event.target.value, caseId: "", caseMode: "existing" }))} required disabled={!form.ownerId}><option value="">পশু নির্বাচন করুন</option>{ownerAnimals.map((animal) => <option value={animal._id} key={animal._id}>{animal.animalCode} · {animal.name || "নাম নেই"} · {animal.species}</option>)}</select>{form.ownerId && ownerAnimals.length === 0 && <small className="field-hint"><Link href={`/app/animals/new?ownerId=${form.ownerId}`}>এই মালিকের জন্য পশু নিবন্ধন করুন</Link></small>}</label>
       </div>
       {form.animalId && <div className="case-choice"><label><input type="radio" name="caseMode" value="existing" checked={form.caseMode === "existing"} disabled={!cases.length} onChange={update} /> চলমান কেসে যোগ করুন</label><label><input type="radio" name="caseMode" value="new" checked={form.caseMode === "new"} onChange={update} /> নতুন কেস খুলুন</label></div>}
       {form.caseMode === "existing" && cases.length > 0 && <label className="field case-select">চলমান কেস <select name="caseId" value={form.caseId} onChange={update} required>{cases.map((item) => <option value={item._id} key={item._id}>{item.title}</option>)}</select></label>}
@@ -147,8 +158,6 @@ export default function NewVisitPage() {
       </section>
       <section className="form-section"><h2>ভিজিটের তথ্য</h2><div className="form-grid">
         <label className="field">তারিখ ও সময়<input type="datetime-local" name="visitedAt" value={form.visitedAt} onChange={update} required /></label>
-        <label className="field">স্থান<select name="locationType" value={form.locationType} onChange={update}><option value="clinic">ক্লিনিক</option><option value="farm">খামার</option><option value="other">অন্যান্য</option></select></label>
-        <label className="field span-two">ঠিকানা<input name="locationAddress" value={form.locationAddress} onChange={update} /></label>
         <label className="field span-two">উপসর্গ / অভিযোগ<textarea name="complaint" value={form.complaint} onChange={update} rows="2" /></label>
         <label className="field">তাপমাত্রা (°C)<input type="number" step="0.1" name="temperatureC" value={form.temperatureC} onChange={update} /></label>
         <label className="field">ওজন (কেজি)<input type="number" min="0" step="0.1" name="weightKg" value={form.weightKg} onChange={update} /></label>
@@ -167,11 +176,7 @@ export default function NewVisitPage() {
         <label className="field">মাংসের withdrawal (দিন)<input type="number" min="0" name="meatWithdrawalDays" value={form.meatWithdrawalDays} onChange={update} /></label></>}
       </div>{(milkEnd || meatEnd) && <div className="withdrawal-preview">{milkEnd && <span>দুধ ব্যবহার নিরাপদ: <strong>{milkEnd}</strong></span>}{meatEnd && <span>মাংস ব্যবহার নিরাপদ: <strong>{meatEnd}</strong></span>}</div>}</section>
       <section className="form-section"><h2>ফলো-আপ ও ফি</h2><div className="form-grid">
-        <label className="field">ফলো-আপের তারিখ<input type="datetime-local" name="followUpAt" value={form.followUpAt} onChange={update} /></label>
-        <label className="field">মোট ফি (৳)<input type="number" min="0" step="0.01" name="feeAmount" value={form.feeAmount} onChange={update} /></label>
-        <label className="field">এখন পরিশোধ (৳)<input type="number" min="0" step="0.01" name="paidAmount" value={form.paidAmount} onChange={update} /></label>
-        <label className="field span-two">ফলো-আপ নোট<textarea name="followUpNote" value={form.followUpNote} onChange={update} rows="2" placeholder="পরের দেখা সম্পর্কে বা মালিককে প্রদেয় নির্দেশনা" /></label>
-        <label className="field span-two">অভ্যন্তরীণ ডাক্তার নোট<textarea name="doctorNotes" value={form.doctorNotes} onChange={update} rows="2" placeholder="কর্মীদের জন্য ব্যক্তিগত ক্লিনিকাল নোট" /></label>
+        <label className="field">তারিখ<input type="date" name="followUpAt" value={form.followUpAt} onChange={update} required /></label>
       </div></section>
       {error && <p className="form-error">{error}</p>}
       <div className="form-actions"><Link href={form.animalId ? `/app/animals/${form.animalId}` : "/app/cases"} className="secondary-button">বাতিল</Link><button className="primary-button" disabled={saving || !animals.length}>{saving ? uploadingImages ? "ছবি আপলোড হচ্ছে..." : "সংরক্ষণ হচ্ছে..." : "ভিজিট সংরক্ষণ করুন"}</button></div>
