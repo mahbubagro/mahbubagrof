@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useParams } from "next/navigation";
-import { useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { apiRequest, getToken } from "../../../../lib/api";
 import { uploadClinicImage } from "../../../../lib/imageUpload";
 
@@ -13,8 +12,10 @@ const dateLabel = (value) => value ? new Intl.DateTimeFormat("bn-BD", { dateStyl
 
 export default function AnimalProfilePage() {
   const { animalId } = useParams();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [animal, setAnimal] = useState(null);
+  const [owners, setOwners] = useState([]);
   const [cases, setCases] = useState([]);
   const [visits, setVisits] = useState([]);
   const [error, setError] = useState("");
@@ -27,6 +28,9 @@ export default function AnimalProfilePage() {
   const [editError, setEditError] = useState("");
   const [saved, setSaved] = useState(searchParams.get("saved") === "1");
   const [editForm, setEditForm] = useState({});
+  const [visitEditId, setVisitEditId] = useState("");
+  const [visitEditForm, setVisitEditForm] = useState({});
+  const [visitSaving, setVisitSaving] = useState(false);
 
   useEffect(() => {
     const token = getToken();
@@ -38,11 +42,13 @@ export default function AnimalProfilePage() {
       apiRequest(`/animals/${animalId}`, token),
       apiRequest(`/cases?animalId=${encodeURIComponent(animalId)}`, token),
       apiRequest(`/visits?animalId=${encodeURIComponent(animalId)}`, token),
-    ]).then(([animalData, caseData, visitData]) => {
+      apiRequest("/owners?limit=100", token),
+    ]).then(([animalData, caseData, visitData, ownerData]) => {
       setAnimal(animalData.animal);
       setEditForm(animalData.animal);
       setCases(caseData.cases || []);
       setVisits(visitData.visits || []);
+      setOwners(ownerData.owners || []);
     }).catch((requestError) => setError(requestError.message)).finally(() => setLoading(false));
   }, [animalId]);
 
@@ -68,6 +74,7 @@ export default function AnimalProfilePage() {
 
   function openEdit() {
     setEditForm({
+      ownerId: animal.ownerId?._id || "",
       name: animal.name || "",
       breed: animal.breed || "",
       tagNumber: animal.tagNumber || "",
@@ -106,6 +113,59 @@ export default function AnimalProfilePage() {
     }
   }
 
+  async function deleteAnimal() {
+    if (!window.confirm("এই পশু এবং সংশ্লিষ্ট কেস ও ভিজিট ডিলিট করতে চান?")) return;
+    try {
+      await apiRequest(`/animals/${animalId}`, getToken(), { method: "DELETE" });
+      router.push("/app/animals?deleted=1");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  function openVisitEdit(visit) {
+    setVisitEditId(visit._id);
+    setVisitEditForm({
+      visitedAt: visit.visitedAt ? new Date(visit.visitedAt).toISOString().slice(0, 16) : "",
+      complaint: visit.complaint || "",
+      diagnosis: visit.diagnosis || "",
+      treatment: visit.treatment || "",
+      testResults: visit.testResults || "",
+      followUpAt: visit.followUpAt ? new Date(visit.followUpAt).toISOString().slice(0, 10) : "",
+    });
+  }
+
+  async function submitVisitEdit(event) {
+    event.preventDefault();
+    setVisitSaving(true);
+    try {
+      const result = await apiRequest(`/visits/${visitEditId}`, getToken(), {
+        method: "PATCH",
+        body: JSON.stringify({
+          ...visitEditForm,
+          visitedAt: visitEditForm.visitedAt ? new Date(visitEditForm.visitedAt).toISOString() : null,
+          followUpAt: visitEditForm.followUpAt ? new Date(`${visitEditForm.followUpAt}T00:00:00`).toISOString() : null,
+        }),
+      });
+      setVisits((current) => current.map((visit) => visit._id === visitEditId ? result.visit : visit));
+      setVisitEditId("");
+    } catch (requestError) {
+      setEditError(requestError.message);
+    } finally {
+      setVisitSaving(false);
+    }
+  }
+
+  async function deleteVisit(visitId) {
+    if (!window.confirm("এই ভিজিটটি ডিলিট করতে চান?")) return;
+    try {
+      await apiRequest(`/visits/${visitId}`, getToken(), { method: "DELETE" });
+      setVisits((current) => current.filter((visit) => visit._id !== visitId));
+    } catch (requestError) {
+      setEditError(requestError.message);
+    }
+  }
+
   if (loading) return <main className="records-page records-loading">প্রোফাইল লোড হচ্ছে...</main>;
   if (error || !animal) return <main className="records-page"><Link href="/app/animals" className="back-link">← পশুর তালিকায় ফিরুন</Link><div className="records-error">{error || "পশুটিকে পাওয়া যায়নি"}</div></main>;
 
@@ -122,11 +182,12 @@ export default function AnimalProfilePage() {
         {photoError && <span className="profile-photo-error" role="alert">{photoError}</span>}
       </div>
       <div className="animal-profile-details"><p className="eyebrow">পশুর প্রোফাইল</p><h1>{animal.name || animal.animalCode}</h1><p className="muted">{animal.animalCode} · {speciesLabels[animal.species] || animal.species}{animal.breed ? ` · ${animal.breed}` : ""}</p><div className="profile-meta"><span>মালিক: <strong>{animal.ownerId?.fullName || "—"}</strong></span><span>ফোন: <strong>{animal.ownerId?.phones?.[0]?.number || "—"}</strong></span><span>ট্যাগ: <strong>{animal.tagNumber || "—"}</strong></span></div></div>
-      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>সম্পাদনা</button><Link href={`/app/visits/new?animalId=${animal._id}`} className="primary-button">＋ নতুন ভিজিট</Link></div>
+      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>সম্পাদনা</button><button type="button" className="secondary-button" onClick={deleteAnimal}>ডিলিট</button><Link href={`/app/visits/new?animalId=${animal._id}`} className="primary-button">＋ নতুন ভিজিট</Link></div>
     </section>
     {editOpen && <form className="edit-animal-panel" onSubmit={submitEdit}>
       <div className="panel-heading"><div><p className="eyebrow">পশুর প্রোফাইল</p><h2>তথ্য সম্পাদনা</h2></div><button type="button" className="edit-close" onClick={() => setEditOpen(false)} aria-label="সম্পাদনা বন্ধ করুন">×</button></div>
       <div className="form-grid">
+        <label className="field span-two">মালিক<select name="ownerId" value={editForm.ownerId || ""} onChange={updateEdit} required><option value="">মালিক নির্বাচন করুন</option>{owners.map((owner) => <option value={owner._id} key={owner._id}>{owner.fullName} · {owner.phones?.[0]?.number}</option>)}</select></label>
         <label className="field">নাম<input name="name" value={editForm.name || ""} onChange={updateEdit} /></label>
         <label className="field">জাত<input name="breed" value={editForm.breed || ""} onChange={updateEdit} /></label>
         <label className="field">ট্যাগ নম্বর<input name="tagNumber" value={editForm.tagNumber || ""} onChange={updateEdit} /></label>
@@ -146,7 +207,31 @@ export default function AnimalProfilePage() {
       {visits.length ? <div className="medical-timeline">{visits.map((visit) => {
         const animalCase = cases.find((item) => item._id === visit.caseId?._id);
         const paid = (visit.payments || []).reduce((total, payment) => total + Number(payment.amount || 0), 0);
-        return <article className="timeline-entry" key={visit._id}><div className="timeline-mark" /><div className="timeline-card"><div className="timeline-top"><span className="timeline-date">{dateLabel(visit.visitedAt)}</span><span className={`case-status ${animalCase?.status === "resolved" ? "resolved" : ""}`}>{animalCase?.status === "resolved" ? "সুস্থ" : animalCase?.status === "archived" ? "আর্কাইভ" : "চলমান কেস"}</span></div><h3>{animalCase?.title || visit.diagnosis || "চিকিৎসা ভিজিট"}</h3>{visit.complaint && <p><strong>অভিযোগ:</strong> {visit.complaint}</p>}{visit.diagnosis && <p><strong>রোগ নির্ণয়:</strong> {visit.diagnosis}</p>}{visit.treatment && <p><strong>চিকিৎসা:</strong> {visit.treatment}</p>}{visit.images?.length > 0 && <div className="visit-image-gallery" aria-label="চিকিৎসার ছবি">{visit.images.map((image, index) => <a href={image.url} target="_blank" rel="noreferrer" key={image.publicId}><Image src={image.url} alt={`চিকিৎসার ছবি ${index + 1}`} width={128} height={96} /></a>)}</div>}{visit.medications?.length > 0 && <div className="medication-chips">{visit.medications.map((medication) => <span key={medication._id}>{medication.name}{medication.dose ? ` · ${medication.dose}` : ""}</span>)}</div>}<div className="timeline-bottom"><span>ফি ৳{Number(visit.feeAmount || 0).toLocaleString("bn-BD")} · পরিশোধ ৳{paid.toLocaleString("bn-BD")}</span>{visit.followUpAt && <span>ফলো-আপ: {new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium" }).format(new Date(visit.followUpAt))}</span>}</div></div></article>;
+        return <article className="timeline-entry" key={visit._id}>
+          <div className="timeline-mark" />
+          <div className="timeline-card">
+            <div className="timeline-top"><span className="timeline-date">{dateLabel(visit.visitedAt)}</span><span className={`case-status ${animalCase?.status === "resolved" ? "resolved" : ""}`}>{animalCase?.status === "resolved" ? "সুস্থ" : animalCase?.status === "archived" ? "আর্কাইভ" : "চলমান কেস"}</span></div>
+            <h3>{animalCase?.title || visit.diagnosis || "চিকিৎসা ভিজিট"}</h3>
+            {visit.complaint && <p><strong>অভিযোগ:</strong> {visit.complaint}</p>}
+            {visit.diagnosis && <p><strong>রোগ নির্ণয়:</strong> {visit.diagnosis}</p>}
+            {visit.treatment && <p><strong>চিকিৎসা:</strong> {visit.treatment}</p>}
+            {visit.images?.length > 0 && <div className="visit-image-gallery" aria-label="চিকিৎসার ছবি">{visit.images.map((image, index) => <a href={image.url} target="_blank" rel="noreferrer" key={image.publicId}><Image src={image.url} alt={`চিকিৎসার ছবি ${index + 1}`} width={128} height={96} /></a>)}</div>}
+            {visit.medications?.length > 0 && <div className="medication-chips">{visit.medications.map((medication) => <span key={medication._id}>{medication.name}{medication.dose ? ` · ${medication.dose}` : ""}</span>)}</div>}
+            <div className="timeline-bottom"><span>ফি ৳{Number(visit.feeAmount || 0).toLocaleString("bn-BD")} · পরিশোধ ৳{paid.toLocaleString("bn-BD")}</span>{visit.followUpAt && <span>ফলো-আপ: {new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium" }).format(new Date(visit.followUpAt))}</span>}</div>
+            <div className="profile-actions"><button type="button" className="secondary-button" onClick={() => openVisitEdit(visit)}>সম্পাদনা</button><button type="button" className="secondary-button" onClick={() => deleteVisit(visit._id)}>ডিলিট</button></div>
+            {visitEditId === visit._id && <form className="edit-animal-panel" onSubmit={submitVisitEdit}>
+              <div className="form-grid">
+                <label className="field">ভিজিটের তারিখ ও সময়<input type="datetime-local" value={visitEditForm.visitedAt || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, visitedAt: event.target.value }))} /></label>
+                <label className="field">ফলো-আপের তারিখ<input type="date" value={visitEditForm.followUpAt || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, followUpAt: event.target.value }))} /></label>
+                <label className="field span-two">অভিযোগ<textarea value={visitEditForm.complaint || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, complaint: event.target.value }))} rows="2" /></label>
+                <label className="field span-two">রোগ নির্ণয়<textarea value={visitEditForm.diagnosis || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, diagnosis: event.target.value }))} rows="2" /></label>
+                <label className="field span-two">চিকিৎসা<textarea value={visitEditForm.treatment || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, treatment: event.target.value }))} rows="2" /></label>
+              </div>
+              {editError && <p className="form-error">{editError}</p>}
+              <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setVisitEditId("")}>বাতিল</button><button className="primary-button" disabled={visitSaving}>{visitSaving ? "সংরক্ষণ হচ্ছে..." : "পরিবর্তন সংরক্ষণ করুন"}</button></div>
+            </form>}
+          </div>
+        </article>;
       })}</div> : <div className="records-empty compact-empty"><strong>এখনো কোনো ভিজিট নেই</strong><p>নতুন ভিজিট যোগ করলে এই পশুর চিকিৎসার ইতিহাস এখানে দেখা যাবে।</p><Link href={`/app/visits/new?animalId=${animal._id}`} className="primary-button">＋ প্রথম ভিজিট যোগ করুন</Link></div>}
     </section>
   </main>;
