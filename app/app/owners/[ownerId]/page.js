@@ -88,10 +88,10 @@ export default function OwnerProfilePage() {
     <section className="owner-profile-card">
       <div className="owner-avatar">মা</div>
       <div className="animal-profile-details"><p className="eyebrow">মালিকের প্রোফাইল</p><h1>{owner.fullName}</h1><p className="muted">{owner.village || owner.address || "ঠিকানা উল্লেখ নেই"}</p><div className="profile-meta"><span>ফোন: <strong>{owner.phones?.map((phone) => phone.number).join(", ") || "—"}</strong></span>{owner.email && <span>ইমেইল: <strong>{owner.email}</strong></span>}</div></div>
-      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>সম্পাদনা</button><button type="button" className="secondary-button" onClick={deleteOwner}>ডিলিট</button><Link href={`/app/animals/new?ownerId=${owner._id}`} className="primary-button">＋ এই মালিকের পশু</Link></div>
+      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>এডিট</button><button type="button" className="secondary-button" onClick={deleteOwner}>ডিলিট</button><Link href={`/app/animals/new?ownerId=${owner._id}`} className="primary-button">＋ এই মালিকের পশু</Link></div>
     </section>
     {editOpen && <form className="edit-animal-panel" onSubmit={submitEdit}>
-      <div className="panel-heading"><div><p className="eyebrow">মালিকের প্রোফাইল</p><h2>তথ্য সম্পাদনা</h2></div><button type="button" className="edit-close" onClick={() => setEditOpen(false)} aria-label="সম্পাদনা বন্ধ করুন">×</button></div>
+      <div className="panel-heading"><div><p className="eyebrow">মালিকের প্রোফাইল</p><h2>তথ্য এডিট করুন</h2></div><button type="button" className="edit-close" onClick={() => setEditOpen(false)} aria-label="এডিট বন্ধ করুন">×</button></div>
       <div className="form-grid">
         <label className="field">পূর্ণ নাম<input name="fullName" value={editForm.fullName || ""} onChange={(event) => setEditForm((current) => ({ ...current, fullName: event.target.value }))} required /></label>
         <label className="field">ফোন<input name="phone" value={editForm.phone || ""} onChange={(event) => setEditForm((current) => ({ ...current, phone: event.target.value }))} required /></label>

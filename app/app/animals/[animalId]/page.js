@@ -189,10 +189,10 @@ export default function AnimalProfilePage() {
         {photoError && <span className="profile-photo-error" role="alert">{photoError}</span>}
       </div>
       <div className="animal-profile-details"><p className="eyebrow">পশুর প্রোফাইল</p><h1>{animal.name || animal.animalCode}</h1><p className="muted">{animal.animalCode} · {speciesLabels[animal.species] || animal.species}{animal.breed ? ` · ${animal.breed}` : ""}</p><div className="profile-meta"><span>মালিক: <strong>{animal.ownerId?.fullName || "—"}</strong></span><span>ফোন: <strong>{animal.ownerId?.phones?.[0]?.number || "—"}</strong></span><span>ট্যাগ: <strong>{animal.tagNumber || "—"}</strong></span></div></div>
-      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>সম্পাদনা</button><button type="button" className="secondary-button" onClick={deleteAnimal}>ডিলিট</button><Link href={`/app/visits/new?animalId=${animal._id}`} className="primary-button">＋ নতুন ভিজিট</Link></div>
+      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>এডিট</button><button type="button" className="secondary-button" onClick={deleteAnimal}>ডিলিট</button><Link href={`/app/visits/new?animalId=${animal._id}`} className="primary-button">＋ নতুন ভিজিট</Link></div>
     </section>
     {editOpen && <form className="edit-animal-panel" onSubmit={submitEdit}>
-      <div className="panel-heading"><div><p className="eyebrow">পশুর প্রোফাইল</p><h2>তথ্য সম্পাদনা</h2></div><button type="button" className="edit-close" onClick={() => setEditOpen(false)} aria-label="সম্পাদনা বন্ধ করুন">×</button></div>
+      <div className="panel-heading"><div><p className="eyebrow">পশুর প্রোফাইল</p><h2>তথ্য এডিট করুন</h2></div><button type="button" className="edit-close" onClick={() => setEditOpen(false)} aria-label="এডিট বন্ধ করুন">×</button></div>
       <div className="form-grid">
         <label className="field span-two">মালিক<select name="ownerId" value={editForm.ownerId || ""} onChange={updateEdit} required><option value="">মালিক নির্বাচন করুন</option>{owners.map((owner) => <option value={owner._id} key={owner._id}>{owner.fullName} · {owner.phones?.[0]?.number}</option>)}</select></label>
         <label className="field">নাম<input name="name" value={editForm.name || ""} onChange={updateEdit} /></label>
@@ -225,7 +225,7 @@ export default function AnimalProfilePage() {
             {visit.images?.length > 0 && <div className="visit-image-gallery" aria-label="চিকিৎসার ছবি">{visit.images.map((image, index) => <a href={image.url} target="_blank" rel="noreferrer" key={image.publicId}><Image src={image.url} alt={`চিকিৎসার ছবি ${index + 1}`} width={128} height={96} /></a>)}</div>}
             {visit.medications?.length > 0 && <div className="medication-chips">{visit.medications.map((medication) => <span key={medication._id}>{medication.name}{medication.dose ? ` · ${medication.dose}` : ""}</span>)}</div>}
             <div className="timeline-bottom"><span>ফি ৳{Number(visit.feeAmount || 0).toLocaleString("bn-BD")} · পরিশোধ ৳{paid.toLocaleString("bn-BD")}</span>{visit.followUpAt && <span>ফলো-আপ: {new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium" }).format(new Date(visit.followUpAt))}</span>}</div>
-            <div className="profile-actions"><button type="button" className="secondary-button" onClick={() => openVisitEdit(visit)}>সম্পাদনা</button><button type="button" className="secondary-button" onClick={() => deleteVisit(visit._id)}>ডিলিট</button></div>
+            <div className="profile-actions"><button type="button" className="secondary-button" onClick={() => openVisitEdit(visit)}>এডিট</button><button type="button" className="secondary-button" onClick={() => deleteVisit(visit._id)}>ডিলিট</button></div>
             {visitEditId === visit._id && <form className="edit-animal-panel" onSubmit={submitVisitEdit}>
               <div className="form-grid">
                 <label className="field">ভিজিটের তারিখ ও সময়<input type="datetime-local" value={visitEditForm.visitedAt || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, visitedAt: event.target.value }))} /></label>

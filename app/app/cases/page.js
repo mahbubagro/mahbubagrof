@@ -41,54 +41,54 @@ export default function CasesPage() {
     } finally {
       setUpdatingId("");
     }
+  }
 
-    function startEdit(animalCase) {
-      setEditId(animalCase._id);
-      setEditForm({
-        title: animalCase.title || "",
-        status: animalCase.status || "open",
-        startedAt: animalCase.startedAt ? new Date(animalCase.startedAt).toISOString().slice(0, 10) : "",
-        isChronic: Boolean(animalCase.isChronic),
-        isRecurrent: Boolean(animalCase.isRecurrent),
-        summary: animalCase.summary || "",
+  function startEdit(animalCase) {
+    setEditId(animalCase._id);
+    setEditForm({
+      title: animalCase.title || "",
+      status: animalCase.status || "open",
+      startedAt: animalCase.startedAt ? new Date(animalCase.startedAt).toISOString().slice(0, 10) : "",
+      isChronic: Boolean(animalCase.isChronic),
+      isRecurrent: Boolean(animalCase.isRecurrent),
+      summary: animalCase.summary || "",
+    });
+    setError("");
+  }
+
+  async function submitEdit(event) {
+    event.preventDefault();
+    setUpdatingId(editId);
+    setError("");
+    try {
+      const result = await apiRequest(`/cases/${editId}`, getToken(), {
+        method: "PATCH",
+        body: JSON.stringify({
+          ...editForm,
+          startedAt: editForm.startedAt ? new Date(`${editForm.startedAt}T00:00:00`).toISOString() : undefined,
+        }),
       });
-      setError("");
+      setCases((current) => current.map((item) => item._id === editId ? { ...item, ...result.case } : item));
+      setEditId("");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setUpdatingId("");
     }
+  }
 
-    async function submitEdit(event) {
-      event.preventDefault();
-      setUpdatingId(editId);
-      setError("");
-      try {
-        const result = await apiRequest(`/cases/${editId}`, getToken(), {
-          method: "PATCH",
-          body: JSON.stringify({
-            ...editForm,
-            startedAt: editForm.startedAt ? new Date(`${editForm.startedAt}T00:00:00`).toISOString() : undefined,
-          }),
-        });
-        setCases((current) => current.map((item) => item._id === editId ? { ...item, ...result.case } : item));
-        setEditId("");
-      } catch (requestError) {
-        setError(requestError.message);
-      } finally {
-        setUpdatingId("");
-      }
-    }
-
-    async function deleteCase(caseId) {
-      if (!window.confirm("এই কেস এবং সংশ্লিষ্ট ভিজিট ডিলিট করতে চান?")) return;
-      setUpdatingId(caseId);
-      setError("");
-      try {
-        await apiRequest(`/cases/${caseId}`, getToken(), { method: "DELETE" });
-        setCases((current) => current.filter((item) => item._id !== caseId));
-        if (editId === caseId) setEditId("");
-      } catch (requestError) {
-        setError(requestError.message);
-      } finally {
-        setUpdatingId("");
-      }
+  async function deleteCase(caseId) {
+    if (!window.confirm("এই কেস এবং সংশ্লিষ্ট ভিজিট ডিলিট করতে চান?")) return;
+    setUpdatingId(caseId);
+    setError("");
+    try {
+      await apiRequest(`/cases/${caseId}`, getToken(), { method: "DELETE" });
+      setCases((current) => current.filter((item) => item._id !== caseId));
+      if (editId === caseId) setEditId("");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setUpdatingId("");
     }
   }
 
@@ -96,9 +96,9 @@ export default function CasesPage() {
     <header className="records-header"><Link href="/app/dashboard" className="back-link">← ড্যাশবোর্ড</Link><div className="records-title-row"><div><p className="eyebrow">চিকিৎসা-পর্ব</p><h1>কেস</h1><p className="muted">প্রতিটি কেস একটি রোগের চিকিৎসা-পর্ব; ফলো-আপ একই কেসে যোগ হয়।</p></div><Link href="/app/visits/new" className="primary-button">＋ নতুন ভিজিট</Link></div></header>
     <div className="filter-row"><label>কেসের অবস্থা <select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">সব কেস</option><option value="open">চলমান</option><option value="resolved">সুস্থ</option><option value="archived">আর্কাইভ</option></select></label></div>
     {error && <div className="records-error" role="alert">{error}</div>}
-    {loading ? <div className="records-loading">কেস লোড হচ্ছে...</div> : error ? null : cases.length ? <section className="records-table-wrap"><table className="records-table"><thead><tr><th>কেস</th><th>পশু</th><th>শুরুর তারিখ</th><th>অবস্থা</th><th>ধরন</th><th>কাজ</th></tr></thead><tbody>{cases.map((animalCase) => <tr key={animalCase._id}><td><strong>{animalCase.title}</strong></td><td><Link className="table-link" href={`/app/animals/${animalCase.animalId?._id}`}>{animalCase.animalId?.animalCode || "পশু"}</Link></td><td>{new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium" }).format(new Date(animalCase.startedAt))}</td><td><span className={`case-status ${animalCase.status === "resolved" ? "resolved" : ""}`}>{animalCase.status === "open" ? "চলমান" : animalCase.status === "resolved" ? "সুস্থ" : "আর্কাইভ"}</span></td><td>{animalCase.isChronic ? "দীর্ঘমেয়াদি" : animalCase.isRecurrent ? "পুনরাবৃত্ত" : "সাধারণ"}</td><td><div className="table-actions"><select className="case-status-select" value={animalCase.status} disabled={updatingId === animalCase._id} onChange={(event) => updateCaseStatus(animalCase._id, event.target.value)} aria-label={`${animalCase.title} এর অবস্থা`}><option value="open">চলমান</option><option value="resolved">সুস্থ</option><option value="archived">আর্কাইভ</option></select><button type="button" className="subtle-button" onClick={() => startEdit(animalCase)}>সম্পাদনা</button><button type="button" className="danger-button" disabled={updatingId === animalCase._id} onClick={() => deleteCase(animalCase._id)}>ডিলিট</button></div></td></tr>)}</tbody></table></section> : <section className="records-empty"><div className="empty-illustration">＋</div><strong>কোনো কেস পাওয়া যায়নি</strong><p>নতুন ভিজিটের সময় একটি নতুন কেস শুরু করুন, অথবা বিদ্যমান কেসে ফলো-আপ যোগ করুন।</p><Link href="/app/visits/new" className="primary-button">＋ নতুন ভিজিট</Link></section>}
+    {loading ? <LoadingState label="কেস লোড হচ্ছে..." compact /> : error ? null : cases.length ? <section className="records-table-wrap"><table className="records-table"><thead><tr><th>কেস</th><th>পশু</th><th>শুরুর তারিখ</th><th>অবস্থা</th><th>ধরন</th><th>কাজ</th></tr></thead><tbody>{cases.map((animalCase) => <tr key={animalCase._id}><td><strong>{animalCase.title}</strong></td><td><Link className="table-link" href={`/app/animals/${animalCase.animalId?._id}`}>{animalCase.animalId?.animalCode || "পশু"}</Link></td><td>{new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium" }).format(new Date(animalCase.startedAt))}</td><td><span className={`case-status ${animalCase.status === "resolved" ? "resolved" : ""}`}>{animalCase.status === "open" ? "চলমান" : animalCase.status === "resolved" ? "সুস্থ" : "আর্কাইভ"}</span></td><td>{animalCase.isChronic ? "দীর্ঘমেয়াদি" : animalCase.isRecurrent ? "পুনরাবৃত্ত" : "সাধারণ"}</td><td><div className="table-actions"><select className="case-status-select" value={animalCase.status} disabled={updatingId === animalCase._id} onChange={(event) => updateCaseStatus(animalCase._id, event.target.value)} aria-label={`${animalCase.title} এর অবস্থা`}><option value="open">চলমান</option><option value="resolved">সুস্থ</option><option value="archived">আর্কাইভ</option></select><button type="button" className="subtle-button" onClick={() => startEdit(animalCase)}>এডিট</button><button type="button" className="danger-button" disabled={updatingId === animalCase._id} onClick={() => deleteCase(animalCase._id)}>ডিলিট</button></div></td></tr>)}</tbody></table></section> : <section className="records-empty"><div className="empty-illustration">＋</div><strong>কোনো কেস পাওয়া যায়নি</strong><p>নতুন ভিজিটের সময় একটি নতুন কেস শুরু করুন, অথবা বিদ্যমান কেসে ফলো-আপ যোগ করুন।</p><Link href="/app/visits/new" className="primary-button">＋ নতুন ভিজিট</Link></section>}
     {editId && <form className="edit-animal-panel" onSubmit={submitEdit}>
-      <div className="panel-heading"><div><p className="eyebrow">কেস সম্পাদনা</p><h2>কেসের তথ্য পরিবর্তন</h2></div><button type="button" className="edit-close" onClick={() => setEditId("")} aria-label="সম্পাদনা বন্ধ করুন">×</button></div>
+      <div className="panel-heading"><div><p className="eyebrow">কেস এডিট</p><h2>কেসের তথ্য পরিবর্তন</h2></div><button type="button" className="edit-close" onClick={() => setEditId("")} aria-label="এডিট বন্ধ করুন">×</button></div>
       <div className="form-grid">
         <label className="field span-two">কেসের শিরোনাম<input value={editForm.title} onChange={(event) => setEditForm((current) => ({ ...current, title: event.target.value }))} required /></label>
         <label className="field">শুরুর তারিখ<input type="date" value={editForm.startedAt} onChange={(event) => setEditForm((current) => ({ ...current, startedAt: event.target.value }))} /></label>

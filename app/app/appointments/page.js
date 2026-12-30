@@ -215,12 +215,12 @@ export default function AppointmentsPage() {
           <div className="appointment-card-time">{formatTime(appointment.startsAt)}</div>
           <div className="appointment-card-details"><strong>{appointment.title}</strong><span>{appointment.animalId?.animalCode} · {appointment.animalId?.name || "নাম নেই"}</span>{appointment.notes && <small>{appointment.notes}</small>}</div>
           <select aria-label={`${appointment.title} এর অবস্থা`} value={appointment.status} disabled={updatingId === appointment._id} onChange={(event) => updateStatus(appointment._id, event.target.value)}><option value="scheduled">নির্ধারিত</option><option value="completed">সম্পন্ন</option><option value="cancelled">বাতিল</option></select>
-          <div className="appointment-card-actions"><button type="button" className="subtle-button" onClick={() => startEdit(appointment)}>সম্পাদনা</button><button type="button" className="danger-button" disabled={updatingId === appointment._id} onClick={() => deleteAppointment(appointment._id)}>ডিলিট</button></div>
+          <div className="appointment-card-actions"><button type="button" className="subtle-button" onClick={() => startEdit(appointment)}>এডিট</button><button type="button" className="danger-button" disabled={updatingId === appointment._id} onClick={() => deleteAppointment(appointment._id)}>ডিলিট</button></div>
         </article>)}</div> : <div className="appointment-empty"><strong>এই দিনে কোনো অ্যাপয়েন্টমেন্ট নেই</strong><p>সময়সূচি যোগ করে রিমাইন্ডার তৈরি করুন।</p><button className="subtle-button" type="button" onClick={startCreate} disabled={!animals.length}>＋ যোগ করুন</button></div>}
       </aside>
     </section>
     {editId && <form className="appointment-form record-form" onSubmit={submitEdit}>
-      <div className="panel-heading"><div><p className="eyebrow">অ্যাপয়েন্টমেন্ট সম্পাদনা</p><h2>সময়সূচি পরিবর্তন</h2></div><button className="edit-close" type="button" onClick={() => setEditId("")} aria-label="সম্পাদনা বন্ধ করুন">×</button></div>
+      <div className="panel-heading"><div><p className="eyebrow">অ্যাপয়েন্টমেন্ট এডিট</p><h2>সময়সূচি পরিবর্তন</h2></div><button className="edit-close" type="button" onClick={() => setEditId("")} aria-label="এডিট বন্ধ করুন">×</button></div>
       <div className="form-grid">
         <label className="field">পশু<select name="animalId" value={editForm.animalId} onChange={(event) => setEditForm((current) => ({ ...current, animalId: event.target.value }))} required><option value="">পশু নির্বাচন করুন</option>{animals.map((animal) => <option value={animal._id} key={animal._id}>{animal.animalCode} · {animal.name || "নাম নেই"}</option>)}</select></label>
         <label className="field">কারণ<input value={editForm.title} onChange={(event) => setEditForm((current) => ({ ...current, title: event.target.value }))} maxLength="200" required /></label>
