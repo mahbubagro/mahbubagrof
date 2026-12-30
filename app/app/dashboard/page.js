@@ -48,6 +48,7 @@ function Dashboard({ token, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
+  const [clockLabel, setClockLabel] = useState("");
   const searchRef = useRef(null);
   const hasFilters = Object.values(searchFilters).some(Boolean);
 
@@ -60,6 +61,18 @@ function Dashboard({ token, onLogout }) {
     }
     window.addEventListener("keydown", focusSearch);
     return () => window.removeEventListener("keydown", focusSearch);
+  }, []);
+
+  useEffect(() => {
+    const timeFormatter = new Intl.DateTimeFormat("bn-BD", {
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    const updateClock = () => setClockLabel(timeFormatter.format(new Date()));
+    updateClock();
+    const timer = window.setInterval(updateClock, 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -132,7 +145,7 @@ function Dashboard({ token, onLogout }) {
     <div className="dashboard-view">
         <header className="topbar">
           <div className="breadcrumb">ওয়ার্কস্পেস <span>/</span> <strong>ড্যাশবোর্ড</strong></div>
-          <div className="topbar-actions"><span className="date-chip"><Icon name="clock" />{dateLabel}</span><button className="icon-button" aria-label="রিমাইন্ডার" onClick={() => document.getElementById("reminders")?.scrollIntoView({ behavior: "smooth", block: "start" })}><Icon name="reminders" /><i /></button><div className="avatar">ডা</div></div>
+          <div className="topbar-actions"><span className="date-chip"><span className="topbar-time">{clockLabel}</span><Icon name="clock" />{dateLabel}</span><button className="icon-button" aria-label="রিমাইন্ডার" onClick={() => document.getElementById("reminders")?.scrollIntoView({ behavior: "smooth", block: "start" })}><Icon name="reminders" /><i /></button><div className="avatar">ডা</div></div>
         </header>
 
         <div className="content-wrap">
