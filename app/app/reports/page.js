@@ -5,6 +5,7 @@ import Link from "next/link";
 import { apiRequest, getRole, getToken } from "../../../lib/api";
 import { DEMO_TOKEN } from "../../../lib/demo";
 import LoadingState from "../../../components/LoadingState";
+import SearchableSelect from "../../../components/SearchableSelect";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
 const dateValue = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -93,7 +94,7 @@ export default function ReportsPage() {
     </section>}
     <section className="report-download-panel">
       <div><p className="eyebrow">রিপোর্ট ডাউনলোড</p><h2>আপনার দরকারি ফরম্যাট বেছে নিন</h2><p>Excel workbook-এ পশু, মালিক, কেস, ভিজিট ও অ্যাপয়েন্টমেন্টের আলাদা sheet থাকবে। CSV-তে একটি বেছে নেওয়া তালিকা থাকবে।</p></div>
-      <label className="field report-dataset">CSV তালিকা<select value={dataset} onChange={(event) => setDataset(event.target.value)}><option value="visits">ভিজিট</option><option value="animals">পশু</option><option value="owners">মালিক</option><option value="cases">কেস</option><option value="appointments">অ্যাপয়েন্টমেন্ট</option></select></label>
+      <label className="field report-dataset">CSV তালিকা<SearchableSelect value={dataset} onChange={(event) => setDataset(event.target.value)} ariaLabel="CSV তালিকা" options={[{ value: "visits", label: "ভিজিট" }, { value: "animals", label: "পশু" }, { value: "owners", label: "মালিক" }, { value: "cases", label: "কেস" }, { value: "appointments", label: "অ্যাপয়েন্টমেন্ট" }]} /></label>
       <div className="report-download-actions">
           <button className="primary-button" type="button" disabled={Boolean(downloading) || !role || isDemo} onClick={() => download(`/reports/export?format=xlsx&${reportQuery}`, "xlsx", "mahbubagro-report.xlsx")}>{downloading === "xlsx" ? "Excel তৈরি হচ্ছে..." : "↓ Excel (.xlsx)"}</button>
           <button className="secondary-button" type="button" disabled={Boolean(downloading) || !role || isDemo} onClick={() => download(`/reports/export?format=csv&dataset=${dataset}&${reportQuery}`, "csv", `${dataset}-report.csv`)}>{downloading === "csv" ? "CSV তৈরি হচ্ছে..." : "↓ CSV (.csv)"}</button>

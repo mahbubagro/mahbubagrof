@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { DEMO_SEARCH_RESULTS, DEMO_SUMMARY, DEMO_TOKEN, demoModeEnabled } from "../../../lib/demo";
 import LoadingState from "../../../components/LoadingState";
+import SearchableSelect from "../../../components/SearchableSelect";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
 
@@ -144,9 +145,9 @@ function Dashboard({ token, onLogout }) {
           <section className="search-panel">
             <div className="search-input-wrap"><Icon name="search" /><input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="মালিক, ফোন, পশুর ID, রোগ বা ওষুধ দিয়ে খুঁজুন..." /><kbd>Ctrl/⌘ K</kbd></div>
             <div className="search-filter-row" aria-label="সার্চ ফিল্টার">
-              <select aria-label="রেকর্ডের ধরন" value={searchFilters.entity} onChange={(event) => setSearchFilters((current) => ({ ...current, entity: event.target.value }))}><option value="">সব রেকর্ড</option><option value="owner">মালিক</option><option value="animal">পশু</option><option value="case">কেস</option><option value="visit">ভিজিট</option></select>
-              <select aria-label="প্রজাতি" value={searchFilters.species} onChange={(event) => setSearchFilters((current) => ({ ...current, species: event.target.value }))}><option value="">সব প্রজাতি</option><option value="cattle">গরু</option><option value="buffalo">মহিষ</option><option value="goat">ছাগল</option><option value="sheep">ভেড়া</option><option value="dog">কুকুর</option><option value="cat">বিড়াল</option><option value="poultry">হাঁস-মুরগি</option><option value="other">অন্যান্য</option></select>
-              <select aria-label="কেসের অবস্থা" value={searchFilters.status} onChange={(event) => setSearchFilters((current) => ({ ...current, status: event.target.value }))}><option value="">সব অবস্থা</option><option value="open">চলমান</option><option value="resolved">সুস্থ</option><option value="archived">আর্কাইভ</option></select>
+              <SearchableSelect ariaLabel="রেকর্ডের ধরন" value={searchFilters.entity} onChange={(event) => setSearchFilters((current) => ({ ...current, entity: event.target.value }))} className="dashboard-search-select" options={[{ value: "", label: "সব রেকর্ড" }, { value: "owner", label: "মালিক" }, { value: "animal", label: "পশু" }, { value: "case", label: "কেস" }, { value: "visit", label: "ভিজিট" }]} />
+              <SearchableSelect ariaLabel="প্রজাতি" value={searchFilters.species} onChange={(event) => setSearchFilters((current) => ({ ...current, species: event.target.value }))} className="dashboard-search-select" options={[{ value: "", label: "সব প্রজাতি" }, { value: "cattle", label: "গরু" }, { value: "buffalo", label: "মহিষ" }, { value: "goat", label: "ছাগল" }, { value: "sheep", label: "ভেড়া" }, { value: "dog", label: "কুকুর" }, { value: "cat", label: "বিড়াল" }, { value: "poultry", label: "হাঁস-মুরগি" }, { value: "other", label: "অন্যান্য" }]} />
+              <SearchableSelect ariaLabel="কেসের অবস্থা" value={searchFilters.status} onChange={(event) => setSearchFilters((current) => ({ ...current, status: event.target.value }))} className="dashboard-search-select" options={[{ value: "", label: "সব অবস্থা" }, { value: "open", label: "চলমান" }, { value: "resolved", label: "সুস্থ" }, { value: "archived", label: "আর্কাইভ" }]} />
               <label>শুরু<input aria-label="শুরুর তারিখ" type="date" value={searchFilters.from} onChange={(event) => setSearchFilters((current) => ({ ...current, from: event.target.value }))} /></label>
               <label>শেষ<input aria-label="শেষের তারিখ" type="date" value={searchFilters.to} onChange={(event) => setSearchFilters((current) => ({ ...current, to: event.target.value }))} /></label>
               {hasFilters && <button className="search-filter-reset" type="button" onClick={() => setSearchFilters({ entity: "", species: "", status: "", from: "", to: "" })}>ফিল্টার মুছুন</button>}

@@ -8,6 +8,7 @@ import { apiRequest, getToken } from "../../../../lib/api";
 import { uploadClinicImage } from "../../../../lib/imageUpload";
 import LoadingState from "../../../../components/LoadingState";
 import ConfirmDialog from "../../../../components/ConfirmDialog";
+import SearchableSelect from "../../../../components/SearchableSelect";
 
 const speciesLabels = { cattle: "গরু", buffalo: "মহিষ", goat: "ছাগল", sheep: "ভেড়া", dog: "কুকুর", cat: "বিড়াল", poultry: "হাঁস-মুরগি", other: "অন্যান্য" };
 const dateLabel = (value) => value ? new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "তারিখ নেই";
@@ -198,11 +199,11 @@ export default function AnimalProfilePage() {
     {editOpen && <form className="edit-animal-panel" onSubmit={submitEdit}>
       <div className="panel-heading"><div><p className="eyebrow">পশুর প্রোফাইল</p><h2>তথ্য এডিট করুন</h2></div><button type="button" className="edit-close" onClick={() => setEditOpen(false)} aria-label="এডিট বন্ধ করুন">×</button></div>
       <div className="form-grid">
-        <label className="field span-two">মালিক<select name="ownerId" value={editForm.ownerId || ""} onChange={updateEdit} required><option value="">মালিক নির্বাচন করুন</option>{owners.map((owner) => <option value={owner._id} key={owner._id}>{owner.fullName} · {owner.phones?.[0]?.number}</option>)}</select></label>
+        <label className="field span-two">মালিক<SearchableSelect name="ownerId" value={editForm.ownerId || ""} onChange={updateEdit} required placeholder="মালিক নির্বাচন করুন" ariaLabel="পশুর মালিক" options={owners.map((owner) => ({ value: owner._id, label: `${owner.fullName} · ${owner.phones?.[0]?.number || "ফোন নেই"}` }))} /></label>
         <label className="field">নাম<input name="name" value={editForm.name || ""} onChange={updateEdit} /></label>
         <label className="field">জাত<input name="breed" value={editForm.breed || ""} onChange={updateEdit} /></label>
         <label className="field">ট্যাগ নম্বর<input name="tagNumber" value={editForm.tagNumber || ""} onChange={updateEdit} /></label>
-        <label className="field">লিঙ্গ<select name="sex" value={editForm.sex || "unknown"} onChange={updateEdit}><option value="unknown">উল্লেখ নেই</option><option value="male">পুরুষ</option><option value="female">স্ত্রী</option></select></label>
+        <label className="field">লিঙ্গ<SearchableSelect name="sex" value={editForm.sex || "unknown"} onChange={updateEdit} ariaLabel="পশুর লিঙ্গ" options={[{ value: "unknown", label: "উল্লেখ নেই" }, { value: "male", label: "পুরুষ" }, { value: "female", label: "স্ত্রী" }]} /></label>
         <label className="field">জন্মতারিখ<input type="date" name="birthDate" value={editForm.birthDate || ""} onChange={updateEdit} /></label>
         <label className="field">আনুমানিক বয়স (মাস)<input type="number" min="0" name="estimatedAgeMonths" value={editForm.estimatedAgeMonths ?? ""} onChange={updateEdit} /></label>
         <label className="field">ওজন (কেজি)<input type="number" min="0" step="0.1" name="weightKg" value={editForm.weightKg ?? ""} onChange={updateEdit} /></label>

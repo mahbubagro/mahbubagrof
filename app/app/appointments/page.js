@@ -81,11 +81,6 @@ export default function AppointmentsPage() {
     return grouped;
   }, {}), [appointments]);
   const selectedAppointments = appointmentsByDate[selectedDate] || [];
-  const animalOptions = animals.map((animal) => ({
-    value: animal._id,
-    label: `${animal.animalCode}${animal.name ? ` · ${animal.name}` : ""}`,
-    meta: animal.species ? `${animal.species}${animal.ownerId?.fullName ? ` · ${animal.ownerId.fullName}` : ""}` : "",
-  }));
 
   function changeMonth(offset) {
     const nextMonth = new Date(month.getFullYear(), month.getMonth() + offset, 1);
@@ -109,10 +104,6 @@ export default function AppointmentsPage() {
 
   async function submit(event) {
     event.preventDefault();
-    if (!form.animalId) {
-      setError("পশু নির্বাচন করুন");
-      return;
-    }
     setSaving(true);
     setError("");
     try {
@@ -159,10 +150,6 @@ export default function AppointmentsPage() {
 
   async function submitEdit(event) {
     event.preventDefault();
-    if (!editForm.animalId) {
-      setError("পশু নির্বাচন করুন");
-      return;
-    }
     setUpdatingId(editId);
     setError("");
     try {
@@ -208,7 +195,7 @@ export default function AppointmentsPage() {
     {showForm && <form className="appointment-form record-form" onSubmit={submit}>
       <div className="panel-heading"><div><p className="eyebrow">নতুন সময়সূচি</p><h2>অ্যাপয়েন্টমেন্ট যোগ করুন</h2></div><button className="edit-close" type="button" onClick={() => setShowForm(false)} aria-label="ফর্ম বন্ধ করুন">×</button></div>
       <div className="form-grid">
-        <label className="field">পশু নির্বাচন<SearchableSelect value={form.animalId} options={animalOptions} placeholder="পশু নির্বাচন করুন" ariaLabel="পশু নির্বাচন" onChange={(animalId) => setForm((current) => ({ ...current, animalId }))} /></label>
+        <label className="field">পশু নির্বাচন<SearchableSelect name="animalId" value={form.animalId} onChange={updateForm} required placeholder="পশু নির্বাচন করুন" ariaLabel="পশু নির্বাচন" options={animals.map((animal) => ({ value: animal._id, label: `${animal.animalCode} · ${animal.name || "নাম নেই"}`, searchText: `${animal.tagNumber || ""} ${animal.breed || ""}` }))} /></label>
         <label className="field">কারণ<input name="title" value={form.title} onChange={updateForm} maxLength="200" required placeholder="যেমন: নিয়মিত পরীক্ষা" /></label>
         <label className="field">তারিখ ও সময়<input type="datetime-local" name="startsAt" value={form.startsAt} onChange={updateForm} required /></label>
         <label className="field">সময় (মিনিট)<input type="number" name="durationMinutes" min="5" max="480" value={form.durationMinutes} onChange={updateForm} required /></label>
@@ -231,23 +218,27 @@ export default function AppointmentsPage() {
         {selectedAppointments.length ? <div className="appointment-list">{selectedAppointments.map((appointment) => <article className="appointment-card" key={appointment._id}>
           <div className="appointment-card-time">{formatTime(appointment.startsAt)}</div>
           <div className="appointment-card-details"><strong>{appointment.title}</strong><span>{appointment.animalId?.animalCode} · {appointment.animalId?.name || "নাম নেই"}</span>{appointment.notes && <small>{appointment.notes}</small>}</div>
-          <select aria-label={`${appointment.title} এর অবস্থা`} value={appointment.status} disabled={updatingId === appointment._id} onChange={(event) => updateStatus(appointment._id, event.target.value)}><option value="scheduled">নির্ধারিত</option><option value="completed">সম্পন্ন</option><option value="cancelled">বাতিল</option></select>
+          <SearchableSelect ariaLabel={`${appointment.title} এর অবস্থা`} value={appointment.status} disabled={updatingId === appointment._id} onChange={(event) => updateStatus(appointment._id, event.target.value)} className="appointment-status-select" options={[{ value: "scheduled", label: "নির্ধারিত" }, { value: "completed", label: "সম্পন্ন" }, { value: "cancelled", label: "বাতিল" }]} />
           <div className="appointment-card-actions"><button type="button" className="subtle-button" onClick={() => startEdit(appointment)}>এডিট</button><button type="button" className="danger-button" disabled={updatingId === appointment._id} onClick={() => setConfirmId(appointment._id)}>ডিলিট</button></div>
         </article>)}</div> : <div className="appointment-empty"><strong>এই দিনে কোনো অ্যাপয়েন্টমেন্ট নেই</strong><p>সময়সূচি যোগ করে রিমাইন্ডার তৈরি করুন।</p><button className="subtle-button" type="button" onClick={startCreate} disabled={!animals.length}>＋ যোগ করুন</button></div>}
       </aside>
     </section>
-    {editId && <form className="appointment-form record-form" onSubmit={submitEdit}>
+    {editId && <div className="appointment-edit-overlay" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) setEditId("");
+    }}>
+      <form className="appointment-form appointment-edit-form record-form" onSubmit={submitEdit}>
       <div className="panel-heading"><div><p className="eyebrow">অ্যাপয়েন্টমেন্ট এডিট</p><h2>সময়সূচি পরিবর্তন</h2></div><button className="edit-close" type="button" onClick={() => setEditId("")} aria-label="এডিট বন্ধ করুন">×</button></div>
       <div className="form-grid">
-        <label className="field">পশু<SearchableSelect value={editForm.animalId} options={animalOptions} placeholder="পশু নির্বাচন করুন" ariaLabel="পশু এডিট করুন" onChange={(animalId) => setEditForm((current) => ({ ...current, animalId }))} /></label>
+        <label className="field">পশু<SearchableSelect name="animalId" value={editForm.animalId} onChange={(event) => setEditForm((current) => ({ ...current, animalId: event.target.value }))} required placeholder="পশু নির্বাচন করুন" ariaLabel="এডিটের জন্য পশু নির্বাচন" options={animals.map((animal) => ({ value: animal._id, label: `${animal.animalCode} · ${animal.name || "নাম নেই"}` }))} /></label>
         <label className="field">কারণ<input value={editForm.title} onChange={(event) => setEditForm((current) => ({ ...current, title: event.target.value }))} maxLength="200" required /></label>
         <label className="field">তারিখ ও সময়<input type="datetime-local" value={editForm.startsAt} onChange={(event) => setEditForm((current) => ({ ...current, startsAt: event.target.value }))} required /></label>
         <label className="field">সময় (মিনিট)<input type="number" min="5" max="480" value={editForm.durationMinutes} onChange={(event) => setEditForm((current) => ({ ...current, durationMinutes: event.target.value }))} required /></label>
-        <label className="field">অবস্থা<select value={editForm.status} onChange={(event) => setEditForm((current) => ({ ...current, status: event.target.value }))}><option value="scheduled">নির্ধারিত</option><option value="completed">সম্পন্ন</option><option value="cancelled">বাতিল</option></select></label>
+        <label className="field">অবস্থা<SearchableSelect value={editForm.status} onChange={(event) => setEditForm((current) => ({ ...current, status: event.target.value }))} ariaLabel="অ্যাপয়েন্টমেন্টের অবস্থা" options={[{ value: "scheduled", label: "নির্ধারিত" }, { value: "completed", label: "সম্পন্ন" }, { value: "cancelled", label: "বাতিল" }]} /></label>
         <label className="field span-two">নোট<textarea rows="2" value={editForm.notes} onChange={(event) => setEditForm((current) => ({ ...current, notes: event.target.value }))} /></label>
       </div>
       <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setEditId("")}>বাতিল</button><button className="primary-button" disabled={updatingId === editId}>{updatingId === editId ? "সংরক্ষণ হচ্ছে..." : "পরিবর্তন সংরক্ষণ করুন"}</button></div>
-    </form>}
+      </form>
+    </div>}
     {!animals.length && !animalsLoading && <div className="records-empty compact-empty"><strong>অ্যাপয়েন্টমেন্টের আগে পশু নিবন্ধন করুন</strong><p>সময়সূচি একটি নিবন্ধিত পশুর সঙ্গে যুক্ত থাকবে।</p><Link className="primary-button" href="/app/animals/new">＋ পশু নিবন্ধন</Link></div>}
     <ConfirmDialog open={Boolean(confirmId)} title="অ্যাপয়েন্টমেন্ট ডিলিট করবেন?" message="এই অ্যাপয়েন্টমেন্টটি স্থায়ীভাবে মুছে যাবে।" busy={Boolean(updatingId && confirmId)} onCancel={() => setConfirmId("")} onConfirm={deleteAppointment} />
   </main>;

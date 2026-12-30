@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { apiRequest, getToken } from "../../../../lib/api";
 import { uploadClinicImage } from "../../../../lib/imageUpload";
 import ImageUploadField from "../../../../components/ImageUploadField";
+import SearchableSelect from "../../../../components/SearchableSelect";
 
 const species = [["cattle", "গরু"], ["buffalo", "মহিষ"], ["goat", "ছাগল"], ["sheep", "ভেড়া"], ["dog", "কুকুর"], ["cat", "বিড়াল"], ["poultry", "হাঁস-মুরগি"], ["other", "অন্যান্য"]];
 
@@ -64,12 +65,12 @@ export default function NewAnimalPage() {
       <div className="form-heading"><p className="eyebrow">নতুন রোগী</p><h1>পশু নিবন্ধন</h1><p className="muted">একটি পশু একবারই নিবন্ধন করুন; পরের চিকিৎসাগুলো এই প্রোফাইলে যোগ হবে।</p></div>
       <form className="record-form" onSubmit={submit}>
         <section className="form-section"><h2>মৌলিক তথ্য</h2><div className="form-grid">
-          <label className="field span-two">মালিক <select name="ownerId" value={form.ownerId} onChange={update} required><option value="">মালিক নির্বাচন করুন</option>{owners.map((owner) => <option value={owner._id} key={owner._id}>{owner.fullName} · {owner.phones?.[0]?.number}</option>)}</select>{owners.length === 0 && <small className="field-hint">আগে <Link href="/app/owners/new">নতুন মালিক যোগ করুন</Link></small>}</label>
-          <label className="field">প্রজাতি <select name="species" value={form.species} onChange={update}>{species.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+          <label className="field span-two">মালিক <SearchableSelect name="ownerId" value={form.ownerId} onChange={update} required placeholder="মালিক নির্বাচন করুন" ariaLabel="মালিক নির্বাচন" options={owners.map((owner) => ({ value: owner._id, label: `${owner.fullName} · ${owner.phones?.[0]?.number || "ফোন নেই"}`, searchText: owner.village || "" }))} />{owners.length === 0 && <small className="field-hint">আগে <Link href="/app/owners/new">নতুন মালিক যোগ করুন</Link></small>}</label>
+          <label className="field">প্রজাতি <SearchableSelect name="species" value={form.species} onChange={update} ariaLabel="প্রজাতি" options={species.map(([value, label]) => ({ value, label }))} /></label>
           <label className="field">জাত<input name="breed" value={form.breed} onChange={update} placeholder="যেমন: দেশি" /></label>
           <label className="field">ট্যাগ নম্বর <input name="tagNumber" value={form.tagNumber} onChange={update} placeholder="ঐচ্ছিক" /></label>
           <label className="field">নাম <input name="name" value={form.name} onChange={update} placeholder="ঐচ্ছিক" /></label>
-          <label className="field">লিঙ্গ <select name="sex" value={form.sex} onChange={update}><option value="unknown">উল্লেখ নেই</option><option value="male">পুরুষ</option><option value="female">স্ত্রী</option></select></label>
+          <label className="field">লিঙ্গ <SearchableSelect name="sex" value={form.sex} onChange={update} ariaLabel="লিঙ্গ" options={[{ value: "unknown", label: "উল্লেখ নেই" }, { value: "male", label: "পুরুষ" }, { value: "female", label: "স্ত্রী" }]} /></label>
           <label className="field">জন্মতারিখ<input type="date" name="birthDate" value={form.birthDate} onChange={update} /></label>
           <label className="field">আনুমানিক বয়স (মাস)<input type="number" min="0" name="estimatedAgeMonths" value={form.estimatedAgeMonths} onChange={update} /></label>
           <label className="field">ওজন (কেজি)<input type="number" min="0" step="0.1" name="weightKg" value={form.weightKg} onChange={update} /></label>
