@@ -77,7 +77,7 @@ export default function ReportsPage() {
   const reportQuery = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
 
   return <main className="records-page">
-    <header className="records-header"><Link href="/app/dashboard" className="back-link">← ড্যাশবোর্ড</Link><div className="records-title-row"><div><p className="eyebrow">ক্লিনিকের হিসাব</p><h1>রিপোর্ট ও ব্যাকআপ</h1><p className="muted">নির্বাচিত সময়ের কার্যক্রম দেখুন, Excel/CSV-তে নিন বা JSON ব্যাকআপ সংরক্ষণ করুন।</p></div></div></header>
+    <header className="records-header"><Link href="/app/dashboard" className="back-link">← ড্যাশবোর্ড</Link><div className="records-title-row"><div><p className="eyebrow">ক্লিনিকের কার্যক্রম</p><h1>রিপোর্ট ও ব্যাকআপ</h1><p className="muted">নির্বাচিত সময়ের কার্যক্রম দেখুন, Excel/CSV-তে নিন বা JSON ব্যাকআপ সংরক্ষণ করুন।</p></div></div></header>
     {isDemo && <div className="records-error" role="status">রিপোর্ট ও ডাউনলোড ডেমো মোডে উপলভ্য নয়। আসল ক্লিনিক অ্যাকাউন্টে লগইন করুন।</div>}
     {error && <div className="records-error" role="alert">{error}</div>}
     <section className="report-controls">
@@ -89,8 +89,6 @@ export default function ReportsPage() {
       <article><span>নতুন পশু</span><strong>{Number(summary.animals).toLocaleString("bn-BD")}</strong></article>
       <article><span>নতুন কেস</span><strong>{Number(summary.cases).toLocaleString("bn-BD")}</strong></article>
       <article><span>অ্যাপয়েন্টমেন্ট</span><strong>{Number(summary.appointments).toLocaleString("bn-BD")}</strong></article>
-      <article><span>মোট ফি</span><strong>৳{Number(summary.fees).toLocaleString("bn-BD")}</strong></article>
-      <article><span>পরিশোধ</span><strong>৳{Number(summary.paid).toLocaleString("bn-BD")}</strong></article>
     </section>}
     <section className="report-download-panel">
       <div><p className="eyebrow">রিপোর্ট ডাউনলোড</p><h2>আপনার দরকারি ফরম্যাট বেছে নিন</h2><p>Excel workbook-এ পশু, মালিক, কেস, ভিজিট ও অ্যাপয়েন্টমেন্টের আলাদা sheet থাকবে। CSV-তে একটি বেছে নেওয়া তালিকা থাকবে।</p></div>

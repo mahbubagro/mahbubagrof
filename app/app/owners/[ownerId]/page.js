@@ -38,6 +38,7 @@ export default function OwnerProfilePage() {
     setEditForm({
       fullName: owner.fullName || "",
       phone: owner.phones?.[0]?.number || "",
+      alternatePhone: owner.phones?.find((phone) => phone.label === "alternate")?.number || "",
       village: owner.village || "",
       address: owner.address || "",
       email: owner.email || "",
@@ -56,7 +57,10 @@ export default function OwnerProfilePage() {
         method: "PATCH",
         body: JSON.stringify({
           fullName: editForm.fullName,
-          phones: [{ number: editForm.phone, label: "primary" }],
+          phones: [
+            { number: editForm.phone, label: "primary" },
+            ...(editForm.alternatePhone ? [{ number: editForm.alternatePhone, label: "alternate" }] : []),
+          ],
           village: editForm.village,
           address: editForm.address,
           email: editForm.email,
@@ -96,6 +100,7 @@ export default function OwnerProfilePage() {
       <div className="form-grid">
         <label className="field">পূর্ণ নাম<input name="fullName" value={editForm.fullName || ""} onChange={(event) => setEditForm((current) => ({ ...current, fullName: event.target.value }))} required /></label>
         <label className="field">ফোন<input name="phone" value={editForm.phone || ""} onChange={(event) => setEditForm((current) => ({ ...current, phone: event.target.value }))} required /></label>
+        <label className="field">বিকল্প ফোন<input name="alternatePhone" value={editForm.alternatePhone || ""} onChange={(event) => setEditForm((current) => ({ ...current, alternatePhone: event.target.value }))} /></label>
         <label className="field">গ্রাম<input name="village" value={editForm.village || ""} onChange={(event) => setEditForm((current) => ({ ...current, village: event.target.value }))} /></label>
         <label className="field">ইমেইল<input type="email" name="email" value={editForm.email || ""} onChange={(event) => setEditForm((current) => ({ ...current, email: event.target.value }))} /></label>
         <label className="field span-two">ঠিকানা<textarea name="address" value={editForm.address || ""} onChange={(event) => setEditForm((current) => ({ ...current, address: event.target.value }))} rows="2" /></label>

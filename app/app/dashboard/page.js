@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { DEMO_SEARCH_RESULTS, DEMO_SUMMARY, DEMO_TOKEN, demoModeEnabled } from "../../../lib/demo";
 import LoadingState from "../../../components/LoadingState";
 import SearchableSelect from "../../../components/SearchableSelect";
+import { getToken } from "../../../lib/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
 
@@ -51,6 +52,7 @@ function Dashboard({ token, onLogout }) {
   const [clockLabel, setClockLabel] = useState("");
   const searchRef = useRef(null);
   const hasFilters = Object.values(searchFilters).some(Boolean);
+  const dateRangeInvalid = Boolean(searchFilters.from && searchFilters.to && searchFilters.from > searchFilters.to);
 
   useEffect(() => {
     function focusSearch(event) {
@@ -94,11 +96,21 @@ function Dashboard({ token, onLogout }) {
       setResults([]);
       return undefined;
     }
+    if (dateRangeInvalid) {
+      setResults([]);
+      setSearching(false);
+      return undefined;
+    }
     if (isDemo) {
       const normalizedQuery = query.trim().toLocaleLowerCase("bn-BD");
+      const speciesLabels = { cattle: "গরু", buffalo: "মহিষ", goat: "ছাগল", sheep: "ভেড়া", dog: "কুকুর", cat: "বিড়াল", poultry: "হাঁস-মুরগি", other: "অন্যান্য" };
       setResults(DEMO_SEARCH_RESULTS.filter((item) => (
         (!normalizedQuery || `${item.title} ${item.subtitle}`.toLocaleLowerCase("bn-BD").includes(normalizedQuery))
         && (!searchFilters.entity || item.type === searchFilters.entity)
+        && (!searchFilters.species || item.type !== "animal" || `${item.title} ${item.subtitle}`.includes(speciesLabels[searchFilters.species]))
+        && (!searchFilters.status || item.status === searchFilters.status)
+        && (!searchFilters.from || (item.createdAt && item.createdAt >= searchFilters.from))
+        && (!searchFilters.to || (item.createdAt && item.createdAt <= searchFilters.to))
       )));
       setSearching(false);
       return undefined;
@@ -120,15 +132,22 @@ function Dashboard({ token, onLogout }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [hasFilters, isDemo, query, searchFilters, token]);
+  }, [dateRangeInvalid, hasFilters, isDemo, query, searchFilters, token]);
 
-  const dateLabel = useMemo(() => new Intl.DateTimeFormat("bn-BD", { dateStyle: "full" }).format(new Date()), []);
-  const greeting = useMemo(() => {
-    const hour = new Date().getHours();
-    if (hour < 12) return "শুভ সকাল";
-    if (hour < 17) return "শুভ দুপুর";
-    if (hour < 20) return "শুভ বিকাল";
-    return "শুভ সন্ধ্যা";
+  const [dateLabel, setDateLabel] = useState("");
+  const [greeting, setGreeting] = useState("শুভ সকাল");
+
+  useEffect(() => {
+    const dateFormatter = new Intl.DateTimeFormat("bn-BD", { dateStyle: "full" });
+    const updateDateAndGreeting = () => {
+      const now = new Date();
+      setDateLabel(dateFormatter.format(now));
+      const hour = now.getHours();
+      setGreeting(hour < 12 ? "শুভ সকাল" : hour < 17 ? "শুভ দুপুর" : hour < 20 ? "শুভ বিকাল" : "শুভ সন্ধ্যা");
+    };
+    updateDateAndGreeting();
+    const timer = window.setInterval(updateDateAndGreeting, 60 * 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   if (loading) return <LoadingState label="ড্যাশবোর্ড প্রস্তুত হচ্ছে..." />;
@@ -138,7 +157,7 @@ function Dashboard({ token, onLogout }) {
     { label: "মোট পশু", value: summary?.animals ?? 0, hint: "নিবন্ধিত রোগী", icon: "animals", tone: "mint", href: "/app/animals" },
     { label: "চলমান কেস", value: summary?.openCases ?? 0, hint: "চিকিৎসাধীন", icon: "cases", tone: "blue", href: "/app/cases" },
     { label: "আজকের ফলো-আপ", value: summary?.followUpsToday ?? 0, hint: "আজ দেখা দরকার", icon: "reminders", tone: "peach", href: "/app/dashboard#reminders" },
-    { label: "বকেয়া পেমেন্ট", value: `৳${Number(summary?.outstandingAmount || 0).toLocaleString("bn-BD")}`, hint: `${summary?.unpaidVisits ?? 0}টি ভিজিট`, icon: "clock", tone: "lavender", href: "/app/reports" },
+    { label: "আজকের অ্যাপয়েন্টমেন্ট", value: summary?.todayAppointments?.length ?? 0, hint: "আজ নির্ধারিত", icon: "clock", tone: "lavender", href: "/app/appointments" },
   ];
 
   return (
@@ -161,16 +180,17 @@ function Dashboard({ token, onLogout }) {
               <SearchableSelect ariaLabel="রেকর্ডের ধরন" value={searchFilters.entity} onChange={(event) => setSearchFilters((current) => ({ ...current, entity: event.target.value }))} className="dashboard-search-select" options={[{ value: "", label: "সব রেকর্ড" }, { value: "owner", label: "মালিক" }, { value: "animal", label: "পশু" }, { value: "case", label: "কেস" }, { value: "visit", label: "ভিজিট" }]} />
               <SearchableSelect ariaLabel="প্রজাতি" value={searchFilters.species} onChange={(event) => setSearchFilters((current) => ({ ...current, species: event.target.value }))} className="dashboard-search-select" options={[{ value: "", label: "সব প্রজাতি" }, { value: "cattle", label: "গরু" }, { value: "buffalo", label: "মহিষ" }, { value: "goat", label: "ছাগল" }, { value: "sheep", label: "ভেড়া" }, { value: "dog", label: "কুকুর" }, { value: "cat", label: "বিড়াল" }, { value: "poultry", label: "হাঁস-মুরগি" }, { value: "other", label: "অন্যান্য" }]} />
               <SearchableSelect ariaLabel="কেসের অবস্থা" value={searchFilters.status} onChange={(event) => setSearchFilters((current) => ({ ...current, status: event.target.value }))} className="dashboard-search-select" options={[{ value: "", label: "সব অবস্থা" }, { value: "open", label: "চলমান" }, { value: "resolved", label: "সুস্থ" }, { value: "archived", label: "আর্কাইভ" }]} />
-              <label>শুরু<input aria-label="শুরুর তারিখ" type="date" value={searchFilters.from} onChange={(event) => setSearchFilters((current) => ({ ...current, from: event.target.value }))} /></label>
-              <label>শেষ<input aria-label="শেষের তারিখ" type="date" value={searchFilters.to} onChange={(event) => setSearchFilters((current) => ({ ...current, to: event.target.value }))} /></label>
+              <label className="search-date-field"><span>শুরু</span><input aria-label="শুরুর তারিখ" type="date" max={searchFilters.to || undefined} value={searchFilters.from} onChange={(event) => setSearchFilters((current) => ({ ...current, from: event.target.value }))} /></label>
+              <label className="search-date-field"><span>শেষ</span><input aria-label="শেষের তারিখ" type="date" min={searchFilters.from || undefined} value={searchFilters.to} onChange={(event) => setSearchFilters((current) => ({ ...current, to: event.target.value }))} /></label>
               {hasFilters && <button className="search-filter-reset" type="button" onClick={() => setSearchFilters({ entity: "", species: "", status: "", from: "", to: "" })}>ফিল্টার মুছুন</button>}
             </div>
+            {dateRangeInvalid && <p className="search-range-error" role="alert">শুরুর তারিখ শেষের তারিখের আগে হতে হবে।</p>}
             {(query.trim() || hasFilters) && <div className="search-results">
               <div className="search-results-heading">{searching ? "খোঁজা হচ্ছে..." : `${results.length}টি ফলাফল`}</div>
               {results.map((item) => <Link className="search-result" href={`/app${item.href}`} key={`${item.type}-${item.id}`}><span className="result-icon"><Icon name={item.type === "owner" ? "owners" : "animals"} /></span><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><span className="result-type">{item.label}</span></Link>)}
               {!searching && results.length === 0 && <p className="empty-search">কোনো ফলাফল পাওয়া যায়নি।</p>}
             </div>}
-            <div className="search-hints"><span>দ্রুত খুঁজুন:</span><button onClick={() => setQuery("আজকের ফলো-আপ")}>আজকের ফলো-আপ</button><button onClick={() => setQuery("বকেয়া")}>বকেয়া</button><button onClick={() => setQuery("গরু")}>গরু</button></div>
+            <div className="search-hints"><span>দ্রুত খুঁজুন:</span><button onClick={() => setQuery("আজকের ফলো-আপ")}>আজকের ফলো-আপ</button><button onClick={() => setQuery("জ্বর")}>জ্বর</button><button onClick={() => setQuery("গরু")}>গরু</button></div>
           </section>
 
           <section className="stats-grid">
@@ -206,7 +226,7 @@ export default function Home() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const storedToken = sessionStorage.getItem("mahbubagro-token");
+    const storedToken = getToken();
     setToken(storedToken);
     setReady(true);
   }, []);

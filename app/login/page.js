@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DEMO_CREDENTIALS, DEMO_TOKEN, demoModeEnabled } from "../../lib/demo";
+import { getToken } from "../../lib/api";
 import LoadingState from "../../components/LoadingState";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
@@ -23,7 +24,7 @@ export default function LoginPage() {
     const requestedPath = new URLSearchParams(window.location.search).get("next");
     const nextPath = requestedPath?.startsWith("/app/") ? requestedPath : "/app/dashboard";
     setDestination(nextPath);
-    const token = sessionStorage.getItem("mahbubagro-token");
+    const token = getToken();
     if (token && (token !== DEMO_TOKEN || demoModeEnabled)) {
       setRedirecting(true);
       router.replace(nextPath);

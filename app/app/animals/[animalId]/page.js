@@ -9,6 +9,7 @@ import { uploadClinicImage } from "../../../../lib/imageUpload";
 import LoadingState from "../../../../components/LoadingState";
 import ConfirmDialog from "../../../../components/ConfirmDialog";
 import SearchableSelect from "../../../../components/SearchableSelect";
+import ImageUploadField from "../../../../components/ImageUploadField";
 
 const speciesLabels = { cattle: "গরু", buffalo: "মহিষ", goat: "ছাগল", sheep: "ভেড়া", dog: "কুকুর", cat: "বিড়াল", poultry: "হাঁস-মুরগি", other: "অন্যান্য" };
 const dateLabel = (value) => value ? new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "তারিখ নেই";
@@ -36,6 +37,7 @@ export default function AnimalProfilePage() {
   const [visitSaving, setVisitSaving] = useState(false);
   const [confirmAnimal, setConfirmAnimal] = useState(false);
   const [confirmVisitId, setConfirmVisitId] = useState("");
+  const [visitImageFiles, setVisitImageFiles] = useState([]);
 
   useEffect(() => {
     const token = getToken();
@@ -80,6 +82,7 @@ export default function AnimalProfilePage() {
   function openEdit() {
     setEditForm({
       ownerId: animal.ownerId?._id || "",
+      species: animal.species || "cattle",
       name: animal.name || "",
       breed: animal.breed || "",
       tagNumber: animal.tagNumber || "",
@@ -129,6 +132,7 @@ export default function AnimalProfilePage() {
 
   function openVisitEdit(visit) {
     setVisitEditId(visit._id);
+    setVisitImageFiles([]);
     setVisitEditForm({
       visitedAt: visit.visitedAt ? new Date(visit.visitedAt).toISOString().slice(0, 16) : "",
       complaint: visit.complaint || "",
@@ -138,7 +142,17 @@ export default function AnimalProfilePage() {
       followUpAt: visit.followUpAt ? new Date(visit.followUpAt).toISOString().slice(0, 10) : "",
       followUpNote: visit.followUpNote || "",
       doctorNotes: visit.doctorNotes || "",
-      feeAmount: visit.feeAmount ?? 0,
+      medications: (visit.medications || []).map((medication) => ({
+        name: medication.name || "",
+        dose: medication.dose || "",
+        route: medication.route || "",
+        frequency: medication.frequency || "",
+        durationDays: medication.durationDays ?? "",
+        lastDoseDate: medication.lastDoseDate ? new Date(medication.lastDoseDate).toISOString().slice(0, 10) : "",
+        milkWithdrawalDays: medication.milkWithdrawalDays ?? "",
+        meatWithdrawalDays: medication.meatWithdrawalDays ?? "",
+      })),
+      existingImages: (visit.images || []).map((image) => ({ publicId: image.publicId, url: image.url })),
     });
   }
 
@@ -146,6 +160,14 @@ export default function AnimalProfilePage() {
     event.preventDefault();
     setVisitSaving(true);
     try {
+      const uploadedImages = [];
+      for (const file of visitImageFiles) {
+        uploadedImages.push(await uploadClinicImage(file, getToken(), "visits"));
+      }
+      const images = [
+        ...(visitEditForm.existingImages || []),
+        ...uploadedImages,
+      ];
       const result = await apiRequest(`/visits/${visitEditId}`, getToken(), {
         method: "PATCH",
         body: JSON.stringify({
@@ -154,7 +176,8 @@ export default function AnimalProfilePage() {
           followUpAt: visitEditForm.followUpAt ? new Date(`${visitEditForm.followUpAt}T00:00:00`).toISOString() : null,
           followUpNote: visitEditForm.followUpNote,
           doctorNotes: visitEditForm.doctorNotes,
-          feeAmount: Number(visitEditForm.feeAmount || 0),
+          medications: visitEditForm.medications || [],
+          images,
         }),
       });
       setVisits((current) => current.map((visit) => visit._id === visitEditId ? result.visit : visit));
@@ -201,6 +224,7 @@ export default function AnimalProfilePage() {
       <div className="form-grid">
         <label className="field span-two">মালিক<SearchableSelect name="ownerId" value={editForm.ownerId || ""} onChange={updateEdit} required placeholder="মালিক নির্বাচন করুন" ariaLabel="পশুর মালিক" options={owners.map((owner) => ({ value: owner._id, label: `${owner.fullName} · ${owner.phones?.[0]?.number || "ফোন নেই"}` }))} /></label>
         <label className="field">নাম<input name="name" value={editForm.name || ""} onChange={updateEdit} /></label>
+        <label className="field">প্রজাতি<SearchableSelect name="species" value={editForm.species || "cattle"} onChange={updateEdit} ariaLabel="পশুর প্রজাতি" options={[{ value: "cattle", label: "গরু" }, { value: "buffalo", label: "মহিষ" }, { value: "goat", label: "ছাগল" }, { value: "sheep", label: "ভেড়া" }, { value: "dog", label: "কুকুর" }, { value: "cat", label: "বিড়াল" }, { value: "poultry", label: "হাঁস-মুরগি" }, { value: "other", label: "অন্যান্য" }]} /></label>
         <label className="field">জাত<input name="breed" value={editForm.breed || ""} onChange={updateEdit} /></label>
         <label className="field">ট্যাগ নম্বর<input name="tagNumber" value={editForm.tagNumber || ""} onChange={updateEdit} /></label>
         <label className="field">লিঙ্গ<SearchableSelect name="sex" value={editForm.sex || "unknown"} onChange={updateEdit} ariaLabel="পশুর লিঙ্গ" options={[{ value: "unknown", label: "উল্লেখ নেই" }, { value: "male", label: "পুরুষ" }, { value: "female", label: "স্ত্রী" }]} /></label>
@@ -218,7 +242,6 @@ export default function AnimalProfilePage() {
     <section className="profile-section"><div className="panel-heading"><div><p className="eyebrow">চিকিৎসার ইতিহাস</p><h2>কেস ও ভিজিটের টাইমলাইন</h2></div><Link href="/app/cases" className="subtle-link">সব কেস দেখুন →</Link></div>
       {visits.length ? <div className="medical-timeline">{visits.map((visit) => {
         const animalCase = cases.find((item) => item._id === visit.caseId?._id);
-        const paid = (visit.payments || []).reduce((total, payment) => total + Number(payment.amount || 0), 0);
         return <article className="timeline-entry" key={visit._id}>
           <div className="timeline-mark" />
           <div className="timeline-card">
@@ -229,7 +252,6 @@ export default function AnimalProfilePage() {
             {visit.treatment && <p><strong>চিকিৎসা:</strong> {visit.treatment}</p>}
             {visit.images?.length > 0 && <div className="visit-image-gallery" aria-label="চিকিৎসার ছবি">{visit.images.map((image, index) => <a href={image.url} target="_blank" rel="noreferrer" key={image.publicId}><Image src={image.url} alt={`চিকিৎসার ছবি ${index + 1}`} width={128} height={96} /></a>)}</div>}
             {visit.medications?.length > 0 && <div className="medication-chips">{visit.medications.map((medication) => <span key={medication._id}>{medication.name}{medication.dose ? ` · ${medication.dose}` : ""}</span>)}</div>}
-            <div className="timeline-bottom"><span>ফি ৳{Number(visit.feeAmount || 0).toLocaleString("bn-BD")} · পরিশোধ ৳{paid.toLocaleString("bn-BD")}</span>{visit.followUpAt && <span>ফলো-আপ: {new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium" }).format(new Date(visit.followUpAt))}</span>}</div>
             <div className="profile-actions"><button type="button" className="secondary-button" onClick={() => openVisitEdit(visit)}>এডিট</button><button type="button" className="secondary-button" onClick={() => setConfirmVisitId(visit._id)}>ডিলিট</button></div>
             {visitEditId === visit._id && <form className="edit-animal-panel" onSubmit={submitVisitEdit}>
               <div className="form-grid">
@@ -241,7 +263,21 @@ export default function AnimalProfilePage() {
                 <label className="field span-two">পরীক্ষার ফলাফল<textarea value={visitEditForm.testResults || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, testResults: event.target.value }))} rows="2" /></label>
                 <label className="field span-two">ফলো-আপ নোট<textarea value={visitEditForm.followUpNote || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, followUpNote: event.target.value }))} rows="2" /></label>
                 <label className="field span-two">ডাক্তারের নোট<textarea value={visitEditForm.doctorNotes || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, doctorNotes: event.target.value }))} rows="2" /></label>
-                <label className="field">ভিজিটের ফি<input type="number" min="0" value={visitEditForm.feeAmount ?? 0} onChange={(event) => setVisitEditForm((current) => ({ ...current, feeAmount: event.target.value }))} /></label>
+              </div>
+              <div className="visit-edit-medications">
+                <div className="panel-heading"><div><p className="eyebrow">ওষুধ</p><h2>ওষুধের তালিকা</h2></div></div>
+                {(visitEditForm.medications || []).map((medication, index) => <div className="form-grid medication-edit-row" key={`medication-${index}`}>
+                  <label className="field">ওষুধের নাম<input value={medication.name || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, medications: current.medications.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item) }))} /></label>
+                  <label className="field">ডোজ<input value={medication.dose || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, medications: current.medications.map((item, itemIndex) => itemIndex === index ? { ...item, dose: event.target.value } : item) }))} /></label>
+                  <label className="field">প্রয়োগের পথ<input value={medication.route || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, medications: current.medications.map((item, itemIndex) => itemIndex === index ? { ...item, route: event.target.value } : item) }))} /></label>
+                  <label className="field">কতবার<input value={medication.frequency || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, medications: current.medications.map((item, itemIndex) => itemIndex === index ? { ...item, frequency: event.target.value } : item) }))} /></label>
+                  <button type="button" className="danger-button medication-remove" onClick={() => setVisitEditForm((current) => ({ ...current, medications: current.medications.filter((_, itemIndex) => itemIndex !== index) }))}>সরান</button>
+                </div>)}
+                <button type="button" className="subtle-button" onClick={() => setVisitEditForm((current) => ({ ...current, medications: [...(current.medications || []), { name: "", dose: "", route: "", frequency: "", durationDays: "", lastDoseDate: "", milkWithdrawalDays: "", meatWithdrawalDays: "" }] }))}>＋ ওষুধ যোগ করুন</button>
+              </div>
+              <div className="visit-edit-images">
+                <h3>চিকিৎসার ছবি</h3>
+                <ImageUploadField files={visitImageFiles} onChange={setVisitImageFiles} multiple maxFiles={5} label="নতুন ছবি যোগ করুন" />
               </div>
               {editError && <p className="form-error">{editError}</p>}
               <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setVisitEditId("")}>বাতিল</button><button className="primary-button" disabled={visitSaving}>{visitSaving ? "সংরক্ষণ হচ্ছে..." : "পরিবর্তন সংরক্ষণ করুন"}</button></div>

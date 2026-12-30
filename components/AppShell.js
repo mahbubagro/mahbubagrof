@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DEMO_TOKEN, demoModeEnabled } from "../lib/demo";
-import { getRole } from "../lib/api";
+import { getRole, getToken } from "../lib/api";
 import LoadingState from "./LoadingState";
 
 const primaryRoutes = [
@@ -52,7 +52,7 @@ export default function AppShell({ children }) {
   const [role, setRole] = useState("");
 
   useEffect(() => {
-    const token = sessionStorage.getItem("mahbubagro-token");
+    const token = getToken();
     if (!token || (token === DEMO_TOKEN && !demoModeEnabled)) {
       if (token) sessionStorage.removeItem("mahbubagro-token");
       router.replace(`/login?next=${encodeURIComponent(pathname || "/app/dashboard")}`);

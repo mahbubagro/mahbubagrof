@@ -130,8 +130,6 @@ export default function NewVisitPage() {
           treatment: form.treatment,
           testResults: form.testResults,
           followUpAt: toIso(form.followUpAt),
-          feeAmount: 0,
-          payments: [],
           medications: medication,
           images,
         }),
@@ -176,7 +174,7 @@ export default function NewVisitPage() {
         <label className="field">দুধের withdrawal (দিন)<input type="number" min="0" name="milkWithdrawalDays" value={form.milkWithdrawalDays} onChange={update} /></label>
         <label className="field">মাংসের withdrawal (দিন)<input type="number" min="0" name="meatWithdrawalDays" value={form.meatWithdrawalDays} onChange={update} /></label></>}
       </div>{(milkEnd || meatEnd) && <div className="withdrawal-preview">{milkEnd && <span>দুধ ব্যবহার নিরাপদ: <strong>{milkEnd}</strong></span>}{meatEnd && <span>মাংস ব্যবহার নিরাপদ: <strong>{meatEnd}</strong></span>}</div>}</section>
-      <section className="form-section"><h2>ফলো-আপ ও ফি</h2><div className="form-grid">
+      <section className="form-section"><h2>ফলো-আপ</h2><div className="form-grid">
         <label className="field">তারিখ<input type="date" name="followUpAt" value={form.followUpAt} onChange={update} required /></label>
       </div></section>
       {error && <p className="form-error">{error}</p>}
