@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { apiRequest, getToken } from "../../../lib/api";
+import LoadingState from "../../../components/LoadingState";
 
 const speciesLabels = { cattle: "গরু", buffalo: "মহিষ", goat: "ছাগল", sheep: "ভেড়া", dog: "কুকুর", cat: "বিড়াল", poultry: "হাঁস-মুরগি", other: "অন্যান্য" };
 
@@ -41,7 +42,7 @@ export default function AnimalsPage() {
       </header>
       {saved && <div className="success-banner" role="status"><strong>পশুর তথ্য সংরক্ষণ সফল হয়েছে</strong><button type="button" onClick={() => setSaved(false)} aria-label="বার্তা বন্ধ করুন">×</button></div>}
       {error && <div className="records-error" role="alert">{error}</div>}
-      {loading ? <div className="records-loading">পশুর তথ্য লোড হচ্ছে...</div> : error ? null : animals.length ? (
+      {loading ? <LoadingState label="পশুর তথ্য লোড হচ্ছে..." compact /> : error ? null : animals.length ? (
         <section className="records-table-wrap"><table className="records-table"><thead><tr><th>পশুর পরিচয়</th><th>প্রজাতি / জাত</th><th>মালিক</th><th>ট্যাগ নম্বর</th><th>লিঙ্গ</th></tr></thead><tbody>
           {animals.map((animal) => <tr key={animal._id}><td><Link href={`/app/animals/${animal._id}`} className="table-link"><strong>{animal.animalCode}</strong></Link><small>{animal.name || "নাম দেওয়া হয়নি"}</small></td><td>{speciesLabels[animal.species] || animal.species}<small>{animal.breed || "জাত উল্লেখ নেই"}</small></td><td>{animal.ownerId?.fullName || "—"}<small>{animal.ownerId?.phones?.[0]?.number || ""}</small></td><td>{animal.tagNumber || "—"}</td><td>{animal.sex === "male" ? "পুরুষ" : animal.sex === "female" ? "স্ত্রী" : "উল্লেখ নেই"}</td></tr>)}
         </tbody></table></section>

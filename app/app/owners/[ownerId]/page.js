@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { apiRequest, getToken } from "../../../../lib/api";
+import LoadingState from "../../../../components/LoadingState";
 
 const speciesLabels = { cattle: "গরু", buffalo: "মহিষ", goat: "ছাগল", sheep: "ভেড়া", dog: "কুকুর", cat: "বিড়াল", poultry: "হাঁস-মুরগি", other: "অন্যান্য" };
 
@@ -79,7 +80,7 @@ export default function OwnerProfilePage() {
     }
   }
 
-  if (loading) return <main className="records-page records-loading">মালিকের প্রোফাইল লোড হচ্ছে...</main>;
+  if (loading) return <LoadingState label="মালিকের প্রোফাইল লোড হচ্ছে..." />;
   if (error || !owner) return <main className="records-page"><Link href="/app/owners" className="back-link">← মালিকের তালিকায় ফিরুন</Link><div className="records-error">{error || "মালিককে পাওয়া যায়নি"}</div></main>;
 
   return <main className="records-page">

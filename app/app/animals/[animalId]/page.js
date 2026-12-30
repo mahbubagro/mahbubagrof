@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { apiRequest, getToken } from "../../../../lib/api";
 import { uploadClinicImage } from "../../../../lib/imageUpload";
+import LoadingState from "../../../../components/LoadingState";
 
 const speciesLabels = { cattle: "গরু", buffalo: "মহিষ", goat: "ছাগল", sheep: "ভেড়া", dog: "কুকুর", cat: "বিড়াল", poultry: "হাঁস-মুরগি", other: "অন্যান্য" };
 const dateLabel = (value) => value ? new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "তারিখ নেই";
@@ -132,6 +133,9 @@ export default function AnimalProfilePage() {
       treatment: visit.treatment || "",
       testResults: visit.testResults || "",
       followUpAt: visit.followUpAt ? new Date(visit.followUpAt).toISOString().slice(0, 10) : "",
+      followUpNote: visit.followUpNote || "",
+      doctorNotes: visit.doctorNotes || "",
+      feeAmount: visit.feeAmount ?? 0,
     });
   }
 
@@ -145,6 +149,9 @@ export default function AnimalProfilePage() {
           ...visitEditForm,
           visitedAt: visitEditForm.visitedAt ? new Date(visitEditForm.visitedAt).toISOString() : null,
           followUpAt: visitEditForm.followUpAt ? new Date(`${visitEditForm.followUpAt}T00:00:00`).toISOString() : null,
+          followUpNote: visitEditForm.followUpNote,
+          doctorNotes: visitEditForm.doctorNotes,
+          feeAmount: Number(visitEditForm.feeAmount || 0),
         }),
       });
       setVisits((current) => current.map((visit) => visit._id === visitEditId ? result.visit : visit));
@@ -166,7 +173,7 @@ export default function AnimalProfilePage() {
     }
   }
 
-  if (loading) return <main className="records-page records-loading">প্রোফাইল লোড হচ্ছে...</main>;
+  if (loading) return <LoadingState label="পশুর প্রোফাইল লোড হচ্ছে..." />;
   if (error || !animal) return <main className="records-page"><Link href="/app/animals" className="back-link">← পশুর তালিকায় ফিরুন</Link><div className="records-error">{error || "পশুটিকে পাওয়া যায়নি"}</div></main>;
 
   return <main className="records-page">
@@ -226,6 +233,10 @@ export default function AnimalProfilePage() {
                 <label className="field span-two">অভিযোগ<textarea value={visitEditForm.complaint || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, complaint: event.target.value }))} rows="2" /></label>
                 <label className="field span-two">রোগ নির্ণয়<textarea value={visitEditForm.diagnosis || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, diagnosis: event.target.value }))} rows="2" /></label>
                 <label className="field span-two">চিকিৎসা<textarea value={visitEditForm.treatment || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, treatment: event.target.value }))} rows="2" /></label>
+                <label className="field span-two">পরীক্ষার ফলাফল<textarea value={visitEditForm.testResults || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, testResults: event.target.value }))} rows="2" /></label>
+                <label className="field span-two">ফলো-আপ নোট<textarea value={visitEditForm.followUpNote || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, followUpNote: event.target.value }))} rows="2" /></label>
+                <label className="field span-two">ডাক্তারের নোট<textarea value={visitEditForm.doctorNotes || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, doctorNotes: event.target.value }))} rows="2" /></label>
+                <label className="field">ভিজিটের ফি<input type="number" min="0" value={visitEditForm.feeAmount ?? 0} onChange={(event) => setVisitEditForm((current) => ({ ...current, feeAmount: event.target.value }))} /></label>
               </div>
               {editError && <p className="form-error">{editError}</p>}
               <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setVisitEditId("")}>বাতিল</button><button className="primary-button" disabled={visitSaving}>{visitSaving ? "সংরক্ষণ হচ্ছে..." : "পরিবর্তন সংরক্ষণ করুন"}</button></div>

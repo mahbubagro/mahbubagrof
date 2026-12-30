@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DEMO_TOKEN, demoModeEnabled } from "../lib/demo";
 import { getRole } from "../lib/api";
+import LoadingState from "./LoadingState";
 
 const primaryRoutes = [
   { href: "/app/dashboard", label: "ড্যাশবোর্ড", icon: "home" },
@@ -72,7 +73,7 @@ export default function AppShell({ children }) {
 
   const visibleAdditionalRoutes = additionalRoutes.filter((route) => !route.roles || route.roles.includes(role));
 
-  if (!ready) return <main className="loading-screen"><span className="spinner" />অ্যাপ লোড হচ্ছে...</main>;
+  if (!ready) return <LoadingState label="অ্যাপ লোড হচ্ছে..." />;
 
   return (
     <div className="app-shell">

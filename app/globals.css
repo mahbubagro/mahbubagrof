@@ -111,6 +111,17 @@ kbd{font-family:inherit;font-size:9px;color:#a1aca5;border:1px solid #e8ede9;pad
 .inline-error{font-size:10px;color:#a44c3f}
 .loading-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:10px;color:#738178;font-size:12px}
 .spinner{width:19px;height:19px;border:2px solid #dfe9e1;border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite}
+.loading-state{min-height:100vh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(145deg,#f8faf8 0%,#edf4ef 100%);color:#68776e;font-size:11px}
+.loading-state-compact{min-height:180px;background:transparent;border-radius:10px}
+.loading-state-overlay{position:fixed;z-index:100;inset:0;min-height:100dvh;background:#f8faf8ed;backdrop-filter:blur(8px)}
+.loading-mark{position:relative;width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#fff;color:var(--green);box-shadow:0 14px 35px #2346311a}
+.loading-mark strong{position:relative;z-index:2;font-size:25px;line-height:1}
+.loading-mark-ring{position:absolute;inset:-7px;border:2px solid #dfe9e1;border-top-color:var(--green);border-right-color:#91b39b;border-radius:22px;animation:spin 1s linear infinite}
+.loading-copy{font-weight:600;letter-spacing:.1px;animation:loadingPulse 1.2s ease-in-out infinite}
+.button-spinner{width:13px;height:13px;display:inline-block;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:spin .75s linear infinite}
+.records-loading{display:flex!important;align-items:center;justify-content:center;gap:9px;color:#78877e;font-size:10px}
+.records-loading::before{content:"";width:16px;height:16px;flex:none;border:2px solid #dde7df;border-top-color:var(--green);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes loadingPulse{0%,100%{opacity:.55}50%{opacity:1}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .error-card{max-width:370px;padding:25px;background:#fff;border:1px solid var(--line);border-radius:12px;text-align:center;box-shadow:0 10px 30px #203c2c0d}
 .error-card strong{font-size:14px}.error-card p{font-size:11px;color:var(--muted);line-height:1.7;margin:8px 0 13px}
@@ -200,6 +211,9 @@ kbd{font-family:inherit;font-size:9px;color:#a1aca5;border:1px solid #e8ede9;pad
 .check-row input:disabled,.case-choice input:disabled,.check-label input:disabled{cursor:not-allowed;opacity:.55}
 .form-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:21px;padding-top:17px;border-top:1px solid #edf1ed}
 .secondary-button{display:inline-flex;align-items:center;justify-content:center;border:1px solid #e2e8e3;border-radius:8px;background:#fff;color:#637168;padding:0 15px;height:39px;font-size:10px}
+.danger-button{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 8px;border:1px solid #efd7d2;border-radius:6px;background:#fff8f6;color:#a44f43;font-size:9px}
+.danger-button:disabled{opacity:.55;cursor:not-allowed}
+.table-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 @media(max-width:600px){.records-page{min-height:calc(100vh - 76px);padding:24px 15px 25px}.records-title-row h1,.form-heading h1{font-size:21px}.record-form{padding:16px}.form-grid{grid-template-columns:1fr;gap:13px}.span-two{grid-column:span 1}.records-title-row .primary-button{white-space:nowrap;padding:0 10px;font-size:9px}}
 .table-link{color:var(--green)}.table-link:hover{text-decoration:underline}
 .filter-row{display:flex;justify-content:flex-end;margin-bottom:12px}
@@ -428,6 +442,7 @@ kbd{font-family:inherit;font-size:9px;color:#a1aca5;border:1px solid #e8ede9;pad
 .appointment-card-details strong{color:#3b4e41;font-size:10px}
 .appointment-card-details span,.appointment-card-details small{margin-top:4px;color:#859189;font-size:8px;line-height:1.6}
 .appointment-card select{grid-column:2;justify-self:start;height:34px;min-height:34px;border-radius:7px;padding:0 30px 0 9px;color:#617168;font-size:8px;background-position:right 8px center;background-size:12px}
+.appointment-card-actions{grid-column:2;display:flex;gap:6px;align-items:center}
 .appointment-empty{padding:32px 12px;text-align:center;color:#5d6e62}
 .appointment-empty strong{font-size:10px}
 .appointment-empty p{margin:6px 0 12px;color:#8b978f;font-size:9px}

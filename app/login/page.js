@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DEMO_CREDENTIALS, DEMO_TOKEN, demoModeEnabled } from "../../lib/demo";
+import LoadingState from "../../components/LoadingState";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
   || (process.env.NODE_ENV === "development" ? "http://localhost:5000/api/v1" : "");
@@ -16,13 +17,17 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     const requestedPath = new URLSearchParams(window.location.search).get("next");
     const nextPath = requestedPath?.startsWith("/app/") ? requestedPath : "/app/dashboard";
     setDestination(nextPath);
     const token = sessionStorage.getItem("mahbubagro-token");
-    if (token && (token !== DEMO_TOKEN || demoModeEnabled)) router.replace(nextPath);
+    if (token && (token !== DEMO_TOKEN || demoModeEnabled)) {
+      setRedirecting(true);
+      router.replace(nextPath);
+    }
   }, [router]);
 
   async function submit(event) {
@@ -49,16 +54,18 @@ export default function LoginPage() {
       if (!response.ok) throw new Error(payload.message || "লগইন করা যায়নি");
       sessionStorage.setItem("mahbubagro-token", payload.token);
       router.replace(destination);
+      return;
     } catch (loginError) {
       setError(loginError instanceof TypeError
         ? "Backend-এর সাথে সংযোগ করা যাচ্ছে না। Render service চালু আছে কি না, NEXT_PUBLIC_API_URL সঠিক কি না এবং backend-এর CORS-এ এই website-এর origin অনুমোদিত কি না যাচাই করুন।"
         : loginError.message);
     } finally {
-      setLoading(false);
+      if (!sessionStorage.getItem("mahbubagro-token")) setLoading(false);
     }
   }
 
   return <main className="login-page">
+    {(loading || redirecting) && <LoadingState label={redirecting ? "আপনার ক্লিনিক খোলা হচ্ছে..." : "নিরাপদে লগইন করা হচ্ছে..."} overlay />}
     <Link href="/" className="login-home-link">← মাহবুব এগ্রো ওয়েবসাইট</Link>
     <section className="login-card">
       <div className="brand-mark">ম</div>
@@ -86,7 +93,7 @@ export default function LoginPage() {
           </span>
         </label>
         {error && <p className="form-error">{error}</p>}
-        <button className="primary-button full-width" type="submit" disabled={loading}>{loading ? "প্রবেশ করা হচ্ছে..." : "লগইন করুন"} <span aria-hidden="true">→</span></button>
+        <button className="primary-button full-width" type="submit" disabled={loading}>{loading ? <><span className="button-spinner" aria-hidden="true" />প্রবেশ করা হচ্ছে...</> : <>লগইন করুন <span aria-hidden="true">→</span></>}</button>
       </form>
       {demoModeEnabled && <aside className="demo-credentials">
         <div><strong>লোকাল ডেমো লগইন</strong><p><span>ইমেইল</span><code>{DEMO_CREDENTIALS.email}</code><span>পাসওয়ার্ড</span><code>{DEMO_CREDENTIALS.password}</code></p></div>

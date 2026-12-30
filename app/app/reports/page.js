@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiRequest, getRole, getToken } from "../../../lib/api";
 import { DEMO_TOKEN } from "../../../lib/demo";
+import LoadingState from "../../../components/LoadingState";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
 const dateValue = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -82,7 +83,7 @@ export default function ReportsPage() {
       <label className="field">শুরুর তারিখ<input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} /></label>
       <label className="field">শেষ তারিখ<input type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} /></label>
     </section>
-    {loading ? <div className="records-loading">রিপোর্ট তৈরি হচ্ছে...</div> : summary && <section className="report-stats">
+    {loading ? <LoadingState label="রিপোর্ট প্রস্তুত হচ্ছে..." compact /> : summary && <section className="report-stats">
       <article><span>ভিজিট</span><strong>{Number(summary.visits).toLocaleString("bn-BD")}</strong></article>
       <article><span>নতুন পশু</span><strong>{Number(summary.animals).toLocaleString("bn-BD")}</strong></article>
       <article><span>নতুন কেস</span><strong>{Number(summary.cases).toLocaleString("bn-BD")}</strong></article>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { DEMO_SEARCH_RESULTS, DEMO_SUMMARY, DEMO_TOKEN, demoModeEnabled } from "../../../lib/demo";
+import LoadingState from "../../../components/LoadingState";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
 
@@ -108,28 +109,35 @@ function Dashboard({ token, onLogout }) {
   }, [hasFilters, isDemo, query, searchFilters, token]);
 
   const dateLabel = useMemo(() => new Intl.DateTimeFormat("bn-BD", { dateStyle: "full" }).format(new Date()), []);
+  const greeting = useMemo(() => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "শুভ সকাল";
+    if (hour < 17) return "শুভ দুপুর";
+    if (hour < 20) return "শুভ বিকাল";
+    return "শুভ সন্ধ্যা";
+  }, []);
 
-  if (loading) return <main className="loading-screen"><span className="spinner" />ড্যাশবোর্ড লোড হচ্ছে...</main>;
+  if (loading) return <LoadingState label="ড্যাশবোর্ড প্রস্তুত হচ্ছে..." />;
   if (error && !summary) return <main className="loading-screen"><div className="error-card"><strong>সার্ভারের সাথে সংযোগ করা যাচ্ছে না</strong><p>{error}</p><button className="text-button" onClick={onLogout}>আবার লগইন করুন</button></div></main>;
 
   const stats = [
-    { label: "মোট পশু", value: summary?.animals ?? 0, hint: "নিবন্ধিত রোগী", icon: "animals", tone: "mint" },
-    { label: "চলমান কেস", value: summary?.openCases ?? 0, hint: "চিকিৎসাধীন", icon: "cases", tone: "blue" },
-    { label: "আজকের ফলো-আপ", value: summary?.followUpsToday ?? 0, hint: "আজ দেখা দরকার", icon: "reminders", tone: "peach" },
-    { label: "বকেয়া পেমেন্ট", value: `৳${Number(summary?.outstandingAmount || 0).toLocaleString("bn-BD")}`, hint: `${summary?.unpaidVisits ?? 0}টি ভিজিট`, icon: "clock", tone: "lavender" },
+    { label: "মোট পশু", value: summary?.animals ?? 0, hint: "নিবন্ধিত রোগী", icon: "animals", tone: "mint", href: "/app/animals" },
+    { label: "চলমান কেস", value: summary?.openCases ?? 0, hint: "চিকিৎসাধীন", icon: "cases", tone: "blue", href: "/app/cases" },
+    { label: "আজকের ফলো-আপ", value: summary?.followUpsToday ?? 0, hint: "আজ দেখা দরকার", icon: "reminders", tone: "peach", href: "/app/dashboard#reminders" },
+    { label: "বকেয়া পেমেন্ট", value: `৳${Number(summary?.outstandingAmount || 0).toLocaleString("bn-BD")}`, hint: `${summary?.unpaidVisits ?? 0}টি ভিজিট`, icon: "clock", tone: "lavender", href: "/app/reports" },
   ];
 
   return (
     <div className="dashboard-view">
         <header className="topbar">
           <div className="breadcrumb">ওয়ার্কস্পেস <span>/</span> <strong>ড্যাশবোর্ড</strong></div>
-          <div className="topbar-actions"><span className="date-chip"><Icon name="clock" />{dateLabel}</span><button className="icon-button" aria-label="রিমাইন্ডার"><Icon name="reminders" /><i /></button><div className="avatar">ডা</div></div>
+          <div className="topbar-actions"><span className="date-chip"><Icon name="clock" />{dateLabel}</span><button className="icon-button" aria-label="রিমাইন্ডার" onClick={() => document.getElementById("reminders")?.scrollIntoView({ behavior: "smooth", block: "start" })}><Icon name="reminders" /><i /></button><div className="avatar">ডা</div></div>
         </header>
 
         <div className="content-wrap">
           {isDemo && <div className="demo-mode-banner"><strong>ডেমো মোড</strong><span>এখানে নমুনা তথ্য দেখানো হচ্ছে; এটি backend-এ সংরক্ষিত নয়।</span></div>}
           <section className="welcome-row">
-            <div><p className="eyebrow">আপনার ক্লিনিকের সারাংশ</p><h1>শুভ সকাল 👋</h1><p className="muted">আজকের কাজ এবং রোগীদের আপডেট এক নজরে দেখুন।</p></div>
+            <div><p className="eyebrow">আপনার ক্লিনিকের সারাংশ</p><h1>{greeting} 👋</h1><p className="muted">আজকের কাজ এবং রোগীদের আপডেট এক নজরে দেখুন।</p></div>
             <Link className="primary-button" href="/app/visits/new"><Icon name="plus" /> নতুন ভিজিট</Link>
           </section>
 
@@ -152,7 +160,7 @@ function Dashboard({ token, onLogout }) {
           </section>
 
           <section className="stats-grid">
-            {stats.map((stat) => <article className="stat-card" key={stat.label}><div className={`stat-icon ${stat.tone}`}><Icon name={stat.icon} /></div><div className="stat-label">{stat.label}</div><div className="stat-value">{stat.value}</div><div className="stat-hint">{stat.hint}</div></article>)}
+            {stats.map((stat) => <Link className="stat-card" href={stat.href} key={stat.label}><div className={`stat-icon ${stat.tone}`}><Icon name={stat.icon} /></div><div className="stat-label">{stat.label}</div><div className="stat-value">{stat.value}</div><div className="stat-hint">{stat.hint}</div></Link>)}
           </section>
 
           <section className="dashboard-grid">
@@ -189,7 +197,7 @@ export default function Home() {
     setReady(true);
   }, []);
 
-  if (!ready) return <main className="loading-screen"><span className="spinner" /></main>;
-  if (!token) return <main className="loading-screen"><span className="spinner" />লোড হচ্ছে...</main>;
+  if (!ready) return <LoadingState label="লগইন অবস্থা যাচাই হচ্ছে..." />;
+  if (!token) return <LoadingState label="লগইন পেজে যাচ্ছি..." />;
   return <Dashboard token={token} onLogout={() => { sessionStorage.removeItem("mahbubagro-token"); window.location.replace("/login"); }} />;
 }
