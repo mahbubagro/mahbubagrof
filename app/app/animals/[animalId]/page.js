@@ -7,6 +7,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { apiRequest, getToken } from "../../../../lib/api";
 import { uploadClinicImage } from "../../../../lib/imageUpload";
 import LoadingState from "../../../../components/LoadingState";
+import ConfirmDialog from "../../../../components/ConfirmDialog";
 
 const speciesLabels = { cattle: "গরু", buffalo: "মহিষ", goat: "ছাগল", sheep: "ভেড়া", dog: "কুকুর", cat: "বিড়াল", poultry: "হাঁস-মুরগি", other: "অন্যান্য" };
 const dateLabel = (value) => value ? new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "তারিখ নেই";
@@ -32,6 +33,8 @@ export default function AnimalProfilePage() {
   const [visitEditId, setVisitEditId] = useState("");
   const [visitEditForm, setVisitEditForm] = useState({});
   const [visitSaving, setVisitSaving] = useState(false);
+  const [confirmAnimal, setConfirmAnimal] = useState(false);
+  const [confirmVisitId, setConfirmVisitId] = useState("");
 
   useEffect(() => {
     const token = getToken();
@@ -115,7 +118,6 @@ export default function AnimalProfilePage() {
   }
 
   async function deleteAnimal() {
-    if (!window.confirm("এই পশু এবং সংশ্লিষ্ট কেস ও ভিজিট ডিলিট করতে চান?")) return;
     try {
       await apiRequest(`/animals/${animalId}`, getToken(), { method: "DELETE" });
       router.push("/app/animals?deleted=1");
@@ -164,10 +166,10 @@ export default function AnimalProfilePage() {
   }
 
   async function deleteVisit(visitId) {
-    if (!window.confirm("এই ভিজিটটি ডিলিট করতে চান?")) return;
     try {
       await apiRequest(`/visits/${visitId}`, getToken(), { method: "DELETE" });
       setVisits((current) => current.filter((visit) => visit._id !== visitId));
+      setConfirmVisitId("");
     } catch (requestError) {
       setEditError(requestError.message);
     }
@@ -189,8 +191,10 @@ export default function AnimalProfilePage() {
         {photoError && <span className="profile-photo-error" role="alert">{photoError}</span>}
       </div>
       <div className="animal-profile-details"><p className="eyebrow">পশুর প্রোফাইল</p><h1>{animal.name || animal.animalCode}</h1><p className="muted">{animal.animalCode} · {speciesLabels[animal.species] || animal.species}{animal.breed ? ` · ${animal.breed}` : ""}</p><div className="profile-meta"><span>মালিক: <strong>{animal.ownerId?.fullName || "—"}</strong></span><span>ফোন: <strong>{animal.ownerId?.phones?.[0]?.number || "—"}</strong></span><span>ট্যাগ: <strong>{animal.tagNumber || "—"}</strong></span></div></div>
-      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>এডিট</button><button type="button" className="secondary-button" onClick={deleteAnimal}>ডিলিট</button><Link href={`/app/visits/new?animalId=${animal._id}`} className="primary-button">＋ নতুন ভিজিট</Link></div>
+      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>এডিট</button><button type="button" className="secondary-button" onClick={() => setConfirmAnimal(true)}>ডিলিট</button><Link href={`/app/visits/new?animalId=${animal._id}`} className="primary-button">＋ নতুন ভিজিট</Link></div>
     </section>
+    <ConfirmDialog open={confirmAnimal} title="পশু ডিলিট করবেন?" message="এই পশুর সংশ্লিষ্ট কেস ও ভিজিটও মুছে যাবে।" busy={false} onCancel={() => setConfirmAnimal(false)} onConfirm={deleteAnimal} />
+    <ConfirmDialog open={Boolean(confirmVisitId)} title="ভিজিট ডিলিট করবেন?" message="এই ভিজিটের চিকিৎসা নথি স্থায়ীভাবে মুছে যাবে।" busy={false} onCancel={() => setConfirmVisitId("")} onConfirm={() => deleteVisit(confirmVisitId)} />
     {editOpen && <form className="edit-animal-panel" onSubmit={submitEdit}>
       <div className="panel-heading"><div><p className="eyebrow">পশুর প্রোফাইল</p><h2>তথ্য এডিট করুন</h2></div><button type="button" className="edit-close" onClick={() => setEditOpen(false)} aria-label="এডিট বন্ধ করুন">×</button></div>
       <div className="form-grid">
@@ -225,7 +229,7 @@ export default function AnimalProfilePage() {
             {visit.images?.length > 0 && <div className="visit-image-gallery" aria-label="চিকিৎসার ছবি">{visit.images.map((image, index) => <a href={image.url} target="_blank" rel="noreferrer" key={image.publicId}><Image src={image.url} alt={`চিকিৎসার ছবি ${index + 1}`} width={128} height={96} /></a>)}</div>}
             {visit.medications?.length > 0 && <div className="medication-chips">{visit.medications.map((medication) => <span key={medication._id}>{medication.name}{medication.dose ? ` · ${medication.dose}` : ""}</span>)}</div>}
             <div className="timeline-bottom"><span>ফি ৳{Number(visit.feeAmount || 0).toLocaleString("bn-BD")} · পরিশোধ ৳{paid.toLocaleString("bn-BD")}</span>{visit.followUpAt && <span>ফলো-আপ: {new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium" }).format(new Date(visit.followUpAt))}</span>}</div>
-            <div className="profile-actions"><button type="button" className="secondary-button" onClick={() => openVisitEdit(visit)}>এডিট</button><button type="button" className="secondary-button" onClick={() => deleteVisit(visit._id)}>ডিলিট</button></div>
+            <div className="profile-actions"><button type="button" className="secondary-button" onClick={() => openVisitEdit(visit)}>এডিট</button><button type="button" className="secondary-button" onClick={() => setConfirmVisitId(visit._id)}>ডিলিট</button></div>
             {visitEditId === visit._id && <form className="edit-animal-panel" onSubmit={submitVisitEdit}>
               <div className="form-grid">
                 <label className="field">ভিজিটের তারিখ ও সময়<input type="datetime-local" value={visitEditForm.visitedAt || ""} onChange={(event) => setVisitEditForm((current) => ({ ...current, visitedAt: event.target.value }))} /></label>

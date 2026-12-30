@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { apiRequest, getToken } from "../../../../lib/api";
 import LoadingState from "../../../../components/LoadingState";
+import ConfirmDialog from "../../../../components/ConfirmDialog";
 
 const speciesLabels = { cattle: "গরু", buffalo: "মহিষ", goat: "ছাগল", sheep: "ভেড়া", dog: "কুকুর", cat: "বিড়াল", poultry: "হাঁস-মুরগি", other: "অন্যান্য" };
 
@@ -19,6 +20,7 @@ export default function OwnerProfilePage() {
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState("");
   const [editForm, setEditForm] = useState({});
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     const token = getToken();
@@ -71,7 +73,6 @@ export default function OwnerProfilePage() {
   }
 
   async function deleteOwner() {
-    if (!window.confirm("এই মালিককে ডিলিট করতে চান?")) return;
     try {
       await apiRequest(`/owners/${ownerId}`, getToken(), { method: "DELETE" });
       router.push("/app/owners?deleted=1");
@@ -88,7 +89,7 @@ export default function OwnerProfilePage() {
     <section className="owner-profile-card">
       <div className="owner-avatar">মা</div>
       <div className="animal-profile-details"><p className="eyebrow">মালিকের প্রোফাইল</p><h1>{owner.fullName}</h1><p className="muted">{owner.village || owner.address || "ঠিকানা উল্লেখ নেই"}</p><div className="profile-meta"><span>ফোন: <strong>{owner.phones?.map((phone) => phone.number).join(", ") || "—"}</strong></span>{owner.email && <span>ইমেইল: <strong>{owner.email}</strong></span>}</div></div>
-      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>এডিট</button><button type="button" className="secondary-button" onClick={deleteOwner}>ডিলিট</button><Link href={`/app/animals/new?ownerId=${owner._id}`} className="primary-button">＋ এই মালিকের পশু</Link></div>
+      <div className="profile-actions"><button type="button" className="secondary-button" onClick={openEdit}>এডিট</button><button type="button" className="secondary-button" onClick={() => setConfirmDelete(true)}>ডিলিট</button><Link href={`/app/animals/new?ownerId=${owner._id}`} className="primary-button">＋ এই মালিকের পশু</Link></div>
     </section>
     {editOpen && <form className="edit-animal-panel" onSubmit={submitEdit}>
       <div className="panel-heading"><div><p className="eyebrow">মালিকের প্রোফাইল</p><h2>তথ্য এডিট করুন</h2></div><button type="button" className="edit-close" onClick={() => setEditOpen(false)} aria-label="এডিট বন্ধ করুন">×</button></div>
@@ -107,5 +108,6 @@ export default function OwnerProfilePage() {
     <section className="profile-section owner-animal-section"><div className="panel-heading"><div><p className="eyebrow">নিবন্ধিত পশু</p><h2>{animals.length.toLocaleString("bn-BD")}টি পশু</h2></div></div>
       {animals.length ? <div className="owner-animal-grid">{animals.map((animal) => <Link href={`/app/animals/${animal._id}`} className="owner-animal-card" key={animal._id}><span className="owner-animal-mark">🐄</span><span><strong>{animal.name || animal.animalCode}</strong><small>{animal.animalCode} · {speciesLabels[animal.species] || animal.species}</small></span><b>→</b></Link>)}</div> : <div className="records-empty compact-empty"><strong>এই মালিকের কোনো পশু নেই</strong><p>এই মালিকের নামে সরাসরি পশু নিবন্ধন করুন।</p><Link href={`/app/animals/new?ownerId=${owner._id}`} className="primary-button">＋ পশু যোগ করুন</Link></div>}
     </section>
+    <ConfirmDialog open={confirmDelete} title="মালিক ডিলিট করবেন?" message="নিবন্ধিত পশু থাকলে মালিক ডিলিট করা যাবে না।" busy={false} onCancel={() => setConfirmDelete(false)} onConfirm={deleteOwner} />
   </main>;
 }
