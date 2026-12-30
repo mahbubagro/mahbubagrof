@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DEMO_TOKEN, demoModeEnabled } from "../lib/demo";
@@ -49,7 +49,9 @@ export default function AppShell({ children }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [role, setRole] = useState("");
+  const profileMenuRef = useRef(null);
 
   useEffect(() => {
     const token = getToken();
@@ -64,7 +66,24 @@ export default function AppShell({ children }) {
 
   useEffect(() => {
     setMoreOpen(false);
+    setProfileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!profileOpen) return undefined;
+    function closeProfile(event) {
+      if (event.key === "Escape") setProfileOpen(false);
+    }
+    function closeProfileOnOutside(event) {
+      if (!profileMenuRef.current?.contains(event.target)) setProfileOpen(false);
+    }
+    window.addEventListener("keydown", closeProfile);
+    document.addEventListener("mousedown", closeProfileOnOutside);
+    return () => {
+      window.removeEventListener("keydown", closeProfile);
+      document.removeEventListener("mousedown", closeProfileOnOutside);
+    };
+  }, [profileOpen]);
 
   function logout() {
     sessionStorage.removeItem("mahbubagro-token");
@@ -89,7 +108,15 @@ export default function AppShell({ children }) {
         </nav>
         <div className="sidebar-bottom">
           <div className="support-card"><span className="support-icon">✳</span><strong>সহায়তা দরকার?</strong><p>আপনার ক্লিনিকের তথ্য গুছিয়ে রাখুন, এক জায়গায়।</p></div>
-          <button className="profile-button" onClick={logout}><span className="avatar">ডা</span><span><strong>ক্লিনিক অ্যাকাউন্ট</strong><small>লগআউট করতে চাপুন</small></span><span className="dots">⋯</span></button>
+          <div className="profile-menu-wrap" ref={profileMenuRef}>
+            {profileOpen && <div className="profile-menu" role="menu" aria-label="অ্যাকাউন্ট মেনু">
+              <div className="profile-menu-heading"><span className="avatar">ডা</span><span><strong>ক্লিনিক অ্যাকাউন্ট</strong><small>{role === "admin" ? "অ্যাডমিন" : role === "veterinarian" ? "ভেটেরিনারিয়ান" : role === "assistant" ? "সহকারী" : "ডেমো অ্যাকাউন্ট"}</small></span></div>
+              {role === "admin" && <Link role="menuitem" href="/app/activity" className="profile-menu-item">কার্যকলাপ লগ</Link>}
+              <Link role="menuitem" href="/" className="profile-menu-item">ওয়েবসাইট দেখুন</Link>
+              <button role="menuitem" type="button" className="profile-menu-item profile-logout" onClick={logout}>লগআউট</button>
+            </div>}
+            <button className={`profile-button${profileOpen ? " open" : ""}`} type="button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} aria-haspopup="menu" aria-label="অ্যাকাউন্ট মেনু"><span className="avatar">ডা</span><span><strong>ক্লিনিক অ্যাকাউন্ট</strong><small>অ্যাকাউন্ট অপশন দেখুন</small></span><span className="dots">⋯</span></button>
+          </div>
         </div>
       </aside>
 
@@ -109,6 +136,22 @@ export default function AppShell({ children }) {
         {primaryRoutes.map((route) => <Link className={`mobile-tab${isActiveRoute(pathname, route.href) ? " active" : ""}`} href={route.href} key={route.href}><NavigationIcon name={route.icon} /><span>{route.label}</span></Link>)}
         <button className={`mobile-tab more-tab${moreOpen ? " active" : ""}`} onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-label="আরও রুট দেখুন"><span className="hamburger-icon"><i /><i /><i /></span><span>আরও</span></button>
       </nav>
+      <style jsx>{`
+        .profile-menu-wrap{position:relative}
+        .profile-button.open{background:#f6faf7;border-radius:9px;border-top-color:transparent}
+        .profile-button.open .dots{color:#246b50;transform:rotate(90deg)}
+        .dots{transition:transform .15s,color .15s}
+        .profile-menu{position:absolute;z-index:30;left:0;right:0;bottom:calc(100% + 8px);overflow:hidden;padding:6px;border:1px solid #dde7df;border-radius:11px;background:#fff;box-shadow:0 16px 42px #17352626;animation:profileMenuIn .16s ease-out}
+        .profile-menu-heading{display:flex;align-items:center;gap:9px;padding:8px 8px 10px;border-bottom:1px solid #edf1ed;margin-bottom:5px}
+        .profile-menu-heading strong,.profile-menu-heading small{display:block}
+        .profile-menu-heading strong{font-size:10px}
+        .profile-menu-heading small{margin-top:3px;color:#8b978f;font-size:8px}
+        .profile-menu-item{width:100%;min-height:38px;display:flex;align-items:center;border:0;border-radius:7px;background:#fff;padding:0 9px;color:#5b6b60;font-size:10px;text-align:left;text-decoration:none}
+        .profile-menu-item:hover{background:#f3f7f3;color:#246b50}
+        .profile-logout{color:#a44f43;border-top:1px solid #edf1ed;border-radius:0 0 7px 7px;margin-top:3px}
+        .profile-logout:hover{background:#fff7f5;color:#93483d}
+        @keyframes profileMenuIn{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+      `}</style>
     </div>
   );
 }
