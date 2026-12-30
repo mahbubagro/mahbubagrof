@@ -1,89 +1,151 @@
 import Link from "next/link";
 import PublicNavbar from "../components/PublicNavbar";
 
-const adviceTopics = [
+export const metadata = {
+  title: "মাহবুব এগ্রো | পশুর স্বাস্থ্য ও পরিচর্যা",
+  description:
+    "পশুর খাবার, পরিচ্ছন্নতা, সুস্থতার লক্ষণ ও প্রতিরোধ নিয়ে দায়িত্বশীল পরামর্শ।",
+  keywords: ["পশু পরিচর্যা", "পশুর স্বাস্থ্য", "ভেটেরিনারি", "মাহবুব এগ্রো"],
+};
+
+const dailyCare = [
   {
-    number: "01",
+    number: "০১",
     title: "খাবার ও পরিষ্কার পানি",
-    description: "পশুর প্রজাতি, বয়স ও অবস্থার উপযোগী খাবার দিন। পরিষ্কার পানি রাখুন এবং খাদ্য হঠাৎ বদলাবেন না।",
-    icon: "◉",
+    description:
+      "প্রজাতি, বয়স ও অবস্থার উপযোগী খাবার দিন। পরিষ্কার পানি রাখুন এবং হঠাৎ খাদ্য পরিবর্তন করবেন না।",
   },
   {
-    number: "02",
+    number: "০২",
     title: "আচরণ ও স্বাস্থ্যের পরিবর্তন",
-    description: "খাওয়া, চলাফেরা, শ্বাস বা স্বাভাবিক আচরণে পরিবর্তন হলে কখন শুরু হয়েছে তা লিখে রাখুন।",
-    icon: "＋",
+    description:
+      "খাওয়া, চলাফেরা, শ্বাস বা আচরণে পরিবর্তন হলে কখন শুরু হয়েছে তা লিখে রাখুন।",
   },
   {
-    number: "03",
+    number: "০৩",
     title: "পরিচ্ছন্নতা ও প্রতিরোধ",
-    description: "বাসস্থান পরিষ্কার ও শুকনো রাখুন। টিকা ও কৃমিনাশকের সময়সূচি পশুচিকিৎসকের সঙ্গে ঠিক করুন।",
-    icon: "⌁",
+    description:
+      "বাসস্থান পরিষ্কার ও শুকনো রাখুন। টিকা ও কৃমিনাশকের সময়সূচি পশুচিকিৎসকের সঙ্গে ঠিক করুন।",
   },
 ];
+
+const seasonalCare = [
+  ["গরমকালের যত্ন", "ছায়া ও বাতাস চলাচলের ব্যবস্থা রাখুন। দুপুরের রোদে পশুকে বেঁধে রাখবেন না।"],
+  ["বর্ষা ও বন্যায় সতর্কতা", "পশুকে উঁচু, শুকনো জায়গায় রাখুন। ভেজা বা ছত্রাক ধরা খাবার দেবেন না।"],
+  ["শীতের যত্ন", "ঠান্ডা বাতাস থেকে রক্ষা করুন। শোয়ার জায়গা শুকনো রাখুন, তবে বাতাস চলাচল বন্ধ করবেন না।"],
+  ["নবজাতক বাছুর", "জন্মের পর যত দ্রুত সম্ভব শালদুধ খাওয়ান এবং নাভি পরিষ্কার ও শুকনো রাখুন।"],
+  ["নতুন পশু আনলে", "কয়েক সপ্তাহ আলাদা রেখে স্বাস্থ্য লক্ষ্য করুন, তারপর অন্য পশুর সঙ্গে মেশান।"],
+  ["নিজে থেকে ওষুধ নয়", "পশুচিকিৎসকের পরামর্শ ছাড়া অ্যান্টিবায়োটিক বা অন্য ওষুধ দেবেন না।"],
+];
+
+const warningSigns = ["খাওয়া বন্ধ হওয়া", "শ্বাসকষ্ট", "দাঁড়াতে না পারা", "দ্রুত অবনতি"];
 
 export default function LandingPage() {
   const phone = process.env.NEXT_PUBLIC_CLINIC_PHONE;
   const address = process.env.NEXT_PUBLIC_CLINIC_ADDRESS;
 
   return (
-    <main className="public-site">
-      <PublicNavbar />
+    <main className="landing-design">
+      <PublicNavbar currentPage="home" />
 
-      <section className="public-hero">
-        <div className="hero-copy">
-          <span className="public-kicker"><span /> পশুর স্বাস্থ্য ও পরিচর্যা বিষয়ক পরামর্শ</span>
-          <h1>পশুর যত্নে,<br /><em>সঠিক পরামর্শ।</em></h1>
-          <p>খাবার, পরিচ্ছন্নতা, সুস্থতার লক্ষণ ও প্রতিরোধ—পশুর যত্নের দরকারি বিষয়গুলো জানুন সহজ ভাষায়।</p>
-          <div className="hero-actions">
-            <a className="public-primary-button" href="#advice">পরামর্শ পড়ুন <span>↗</span></a>
-            <a className="public-secondary-button" href="#topics">পশুর যত্নের বিষয়</a>
+      <section className="landing-hero" aria-labelledby="landing-heading">
+        <div className="landing-container landing-hero-inner">
+          <p className="landing-kicker">পশুর স্বাস্থ্য ও পরিচর্যা বিষয়ক পরামর্শ</p>
+          <h1 id="landing-heading">
+            পশুর যত্নে,
+            <br />
+            সঠিক পরামর্শ।
+          </h1>
+          <p className="landing-hero-description">
+            খাবার, পরিচ্ছন্নতা, সুস্থতার লক্ষণ ও প্রতিরোধ — পশুর যত্নের দরকারি বিষয়গুলো জানুন সহজ ভাষায়।
+          </p>
+          <div className="landing-hero-actions">
+            <a className="landing-button landing-button-primary" href="#advice">পরামর্শ পড়ুন</a>
+            <a className="landing-button landing-button-secondary" href="#guide">জরুরি লক্ষণ দেখুন</a>
           </div>
-          <div className="hero-note"><span className="hero-note-mark">✳</span><span>সচেতন পরিচর্যায় সুস্থ পশু</span><span className="note-line" /></div>
-        </div>
-        <div className="hero-art" aria-label="পশুর যত্নের চিত্র" role="img">
-          <div className="art-sun" />
-          <div className="art-circle art-circle-one" />
-          <div className="art-circle art-circle-two" />
-          <div className="art-label label-one"><span className="label-dot" /> সুস্থতার যত্নে সচেতনতা</div>
-          <div className="art-label label-two"><span className="label-leaf">✳</span> খাবার · পরিচর্যা · প্রতিরোধ</div>
-          <div className="art-plant plant-left"><i /><i /><i /><b /></div>
-          <div className="art-plant plant-right"><i /><i /><i /><b /></div>
-          <div className="art-animal"><span className="animal-ear ear-left" /><span className="animal-ear ear-right" /><span className="animal-head"><i className="animal-eye eye-left" /><i className="animal-eye eye-right" /><i className="animal-nose" /></span><span className="animal-body" /><span className="animal-leg leg-one" /><span className="animal-leg leg-two" /><span className="animal-leg leg-three" /><span className="animal-leg leg-four" /><span className="animal-tail" /></div>
-          <div className="art-ground" />
-          <div className="art-stamp">MA<br /><small>CARE</small></div>
         </div>
       </section>
 
-      <div className="public-trust-strip">
-        <span>দৈনন্দিন পরিচর্যা</span><i /><span>সুস্থতার লক্ষণ চিনুন</span><i /><span>প্রয়োজনে পশুচিকিৎসকের পরামর্শ</span>
-      </div>
-
-      <section className="public-services" id="advice">
-        <div className="section-intro">
-          <div><p className="public-section-kicker">পশুর যত্নে পরামর্শ</p><h2>প্রতিদিনের যত্নে,<br /><em>ছোট কিছু অভ্যাস।</em></h2></div>
-          <p>প্রজাতি, বয়স ও পরিবেশ অনুযায়ী যত্নের চাহিদা আলাদা হতে পারে। এগুলো সাধারণ পরিচর্যার পরামর্শ—রোগ নির্ণয় বা চিকিৎসার বিকল্প নয়।</p>
+      <section className="landing-section" id="advice" aria-labelledby="daily-heading">
+        <div className="landing-container">
+          <h2 id="daily-heading">প্রতিদিনের যত্নে, ছোট কিছু অভ্যাস</h2>
+          <div className="landing-card-grid">
+            {dailyCare.map((item) => (
+              <article className="landing-card" key={item.number}>
+                <span className="landing-card-number">{item.number}</span>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+              </article>
+            ))}
+          </div>
         </div>
-        <div className="service-grid">{adviceTopics.map((topic) => <article className="service-card" key={topic.number}><div className="service-card-top"><span className="service-icon">{topic.icon}</span><span className="service-number">{topic.number}</span></div><h3>{topic.title}</h3><p>{topic.description}</p></article>)}</div>
-        <aside className="advice-caution" id="guide">
-          <span aria-hidden="true">!</span>
-          <div><h3>কখন পশুচিকিৎসকের সঙ্গে যোগাযোগ করবেন?</h3><p>খাওয়া বন্ধ হওয়া, শ্বাসকষ্ট, দাঁড়াতে না পারা বা দ্রুত অবনতি হলে অনলাইন পরামর্শের অপেক্ষা না করে দ্রুত পশুচিকিৎসকের সাহায্য নিন।</p></div>
-        </aside>
       </section>
 
-      <section className="public-about" id="about">
-        <div className="about-ornament"><span>ম</span><i /><i /><i /></div>
-        <div className="about-copy"><p className="public-section-kicker">আমাদের লক্ষ্য</p><h2>যত্নের শুরু হয়<br /><em>সঠিক তথ্য থেকে।</em></h2><p>মাহবুব এগ্রোতে পশুর পরিচর্যা নিয়ে সহজ, দায়িত্বশীল ও ব্যবহারিক তথ্য দেওয়ার চেষ্টা করি। প্রতিটি পশুর অবস্থা আলাদা—তাই গুরুতর সমস্যা বা চিকিৎসার সিদ্ধান্তে নিবন্ধিত পশুচিকিৎসকের পরামর্শ নিন।</p><a className="about-link" href="#guide">জরুরি লক্ষণগুলো দেখুন <span>→</span></a></div>
+      <section className="landing-section landing-seasonal" id="topics" aria-labelledby="seasonal-heading">
+        <div className="landing-container">
+          <h2 id="seasonal-heading">ঋতু ও বিশেষ যত্ন</h2>
+          <div className="landing-season-grid">
+            {seasonalCare.map(([title, description]) => (
+              <article className="landing-season-card" key={title}>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </article>
+            ))}
+          </div>
+          <p className="landing-blog-link"><Link href="/blog">আমাদের ব্লগ পড়ুন</Link></p>
+        </div>
       </section>
 
-      <section className="public-blog-preview" id="topics">
-        <div className="section-intro blog-intro"><div><p className="public-section-kicker">পরামর্শের প্রস্তুতি</p><h2>সমস্যার কথা বলার আগে,<br /><em>তথ্যগুলো গুছিয়ে নিন।</em></h2></div></div>
-        <div className="blog-teaser"><div className="blog-teaser-art"><span>ম</span><i>✳</i></div><div><span className="blog-coming-soon">পশুচিকিৎসকের সঙ্গে কথা বলার সময়</span><h3>পশুর অবস্থা সম্পর্কে যা জানাবেন</h3><ul className="advice-checklist"><li>পশুর প্রজাতি ও আনুমানিক বয়স</li><li>কী পরিবর্তন দেখেছেন এবং কখন থেকে</li><li>খাওয়া-পানি ও আগের টিকা/চিকিৎসার তথ্য</li></ul></div></div>
+      <section className="landing-warning" id="guide" aria-labelledby="warning-heading">
+        <div className="landing-container landing-warning-inner">
+          <h2 id="warning-heading">দেরি না করে পশুচিকিৎসকের সাহায্য নিন</h2>
+          <div className="landing-warning-grid">
+            {warningSigns.map((sign) => (
+              <div className="landing-warning-item" key={sign}>{sign}</div>
+            ))}
+          </div>
+          <p>এসব লক্ষণ দেখলে অনলাইন পরামর্শের অপেক্ষা করবেন না।</p>
+        </div>
       </section>
 
-      <section className="public-contact" id="contact"><div><p className="public-section-kicker">দায়িত্বশীল পরামর্শ</p><h2>পশুর সুস্থতায়,<br /><em>বিশেষজ্ঞের পরামর্শ নিন।</em></h2><p>এই তথ্য সাধারণ পরিচর্যার জন্য। অসুস্থ পশুর পরীক্ষা ও চিকিৎসার জন্য পশুচিকিৎসকের সঙ্গে যোগাযোগ করুন।</p></div><div className="contact-details">{phone && <a href={`tel:${phone}`}><small>ফোন</small><strong>{phone}</strong></a>}{address && <div><small>ঠিকানা</small><strong>{address}</strong></div>}{!phone && !address && <span className="contact-pending">নিকটস্থ পশুচিকিৎসকের সঙ্গে যোগাযোগ করুন</span>}</div></section>
+      <section className="landing-section landing-preparation" id="prepare" aria-labelledby="prepare-heading">
+        <div className="landing-container landing-preparation-grid">
+          <div>
+            <h2 id="prepare-heading">যত্নের শুরু হয় সঠিক তথ্য থেকে</h2>
+            <p>
+              মাহবুব এগ্রোতে পশুর পরিচর্যা নিয়ে সহজ, দায়িত্বশীল ও ব্যবহারিক তথ্য দেওয়ার চেষ্টা করি।
+              প্রতিটি পশুর অবস্থা আলাদা, তাই গুরুতর সমস্যায় নিবন্ধিত পশুচিকিৎসকের পরামর্শ নিন।
+            </p>
+          </div>
+          <article className="landing-preparation-card">
+            <h3>চিকিৎসককে যা জানাবেন</h3>
+            <ol>
+              <li>পশুর প্রজাতি ও আনুমানিক বয়স</li>
+              <li>কী পরিবর্তন দেখেছেন এবং কখন থেকে</li>
+              <li>খাওয়া-পানি ও আগের টিকা বা চিকিৎসার তথ্য</li>
+            </ol>
+          </article>
+        </div>
+      </section>
 
-      <footer className="public-footer"><Link className="public-brand" href="/"><span className="brand-mark small">ম</span><span><strong>মাহবুব এগ্রো</strong><small>ভেটেরিনারি কেয়ার</small></span></Link><span>© {new Date().getFullYear()} মাহবুব এগ্রো · পশুদের সুস্থতায় আপনার পাশে</span><div><Link href="/login">ক্লিনিক লগইন</Link></div></footer>
+      <section className="landing-contact" id="contact" aria-labelledby="contact-heading">
+        <div className="landing-container landing-contact-inner">
+          <h2 id="contact-heading">পশুর সুস্থতায় বিশেষজ্ঞের পরামর্শ নিন</h2>
+          <p>
+            {phone ? `ফোন: ${phone}` : "ফোন: আপনার ক্লিনিক ফোন নম্বর"}
+            {" · "}
+            {address ? `ঠিকানা: ${address}` : "ঠিকানা: আপনার ক্লিনিকের ঠিকানা"}
+          </p>
+          <a className="landing-button landing-button-dark" href="#prepare">কথা বলার আগে প্রস্তুতি নিন</a>
+        </div>
+      </section>
+
+      <footer className="landing-footer">
+        <div className="landing-container landing-footer-inner">
+          <span>© {new Date().getFullYear()} মাহবুব এগ্রো · ভেটেরিনারি কেয়ার</span>
+          <Link href="/login">ক্লিনিক লগইন</Link>
+        </div>
+      </footer>
     </main>
   );
 }
